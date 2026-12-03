@@ -1,7 +1,7 @@
 /* =========================================================
    NAMIB-OS — Design Système "Survie Extrême / Spatial"
-   Thème par défaut : Mode Nuit (spatial sombre haute lisibilité)
-   Thème alternatif : Mode Soleil (contraste maximal plein désert)
+   Architecture : Mobile-First -> Tablette (768px) -> PC (1024px / 1280px)
+   Thèmes : Mode Nuit (défaut) & Mode Soleil (contraste maximal)
    ========================================================= */
 
 :root,
@@ -10,6 +10,7 @@
   --bg-app: #0d1117;
   --bg-surface: #161b22;
   --bg-elevated: #1f2630;
+  --bg-hover: #28313e;
   --border-color: #2f3846;
   --border-strong: #465366;
 
@@ -18,6 +19,7 @@
   --text-inverse: #0b0e13;
 
   --accent: #ff7a1a;
+  --accent-hover: #ff8f3d;
   --accent-soft: rgba(255, 122, 26, 0.16);
   --cyan: #38bdf8;
   --ok: #22c55e;
@@ -34,15 +36,18 @@
   --border-width: 1.5px;
   --radius-sm: 10px;
   --radius-md: 16px;
-  --shadow-shell: 0 24px 60px rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.24);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --sidebar-width: 240px;
 }
 
-/* MODE SOLEIL : Contraste maximal pour lecture en plein soleil */
+/* MODE SOLEIL : Contraste maximal plein désert */
 [data-theme="sun"] {
   --bg-outer: #d4cec3;
   --bg-app: #f7f5f0;
   --bg-surface: #ffffff;
   --bg-elevated: #ece8df;
+  --bg-hover: #dfd9cc;
   --border-color: #18181b;
   --border-strong: #000000;
 
@@ -51,6 +56,7 @@
   --text-inverse: #ffffff;
 
   --accent: #c2410c;
+  --accent-hover: #9a3412;
   --accent-soft: #ffedd5;
   --cyan: #0369a1;
   --ok: #15803d;
@@ -65,10 +71,13 @@
   --radar-sweep: rgba(194, 65, 12, 0.24);
 
   --border-width: 2px;
-  --shadow-shell: 0 18px 45px rgba(0, 0, 0, 0.22);
+  --shadow-card: 0 3px 10px rgba(0, 0, 0, 0.08);
+  --shadow-toast: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
-/* RESET & BASE */
+/* =========================================================
+   RESET & BASE (MOBILE-FIRST : 0px+)
+   ========================================================= */
 *,
 *::before,
 *::after {
@@ -81,19 +90,24 @@ html,
 body {
   height: 100%;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg-outer);
+  background-color: var(--bg-app);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+button,
+input,
+select {
+  font-family: inherit;
 }
 
-/* CHÂSSIS MOBILE CENTRÉ SUR PC, PLEIN ÉCRAN SUR TÉLÉPHONE */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* CHÂSSIS APPLICATIF PLEIN ÉCRAN (MOBILE) */
 .app-shell {
   position: relative;
   width: 100%;
@@ -104,16 +118,6 @@ body {
   overflow: hidden;
 }
 
-@media (min-width: 520px) {
-  .app-shell {
-    max-width: 430px;
-    height: min(860px, 94dvh);
-    border-radius: 28px;
-    border: 3px solid var(--border-strong);
-    box-shadow: var(--shadow-shell);
-  }
-}
-
 /* =========================================================
    BARRE DE STATUT PERMANENTE (HEADER)
    ========================================================= */
@@ -121,10 +125,11 @@ body {
   flex-shrink: 0;
   background-color: var(--bg-surface);
   border-bottom: var(--border-width) solid var(--border-color);
-  padding: 12px 14px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  z-index: 20;
 }
 
 .header-top {
@@ -138,6 +143,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .status-dot {
@@ -162,12 +168,14 @@ body {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   margin-top: 2px;
+  white-space: nowrap;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .action-pill {
@@ -183,7 +191,7 @@ body {
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: transform 0.1s ease, background-color 0.15s ease;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .action-pill:active {
@@ -228,6 +236,7 @@ body {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   margin-top: 2px;
+  white-space: nowrap;
 }
 
 .metric-pill.is-ok .metric-value { color: var(--ok); }
@@ -244,8 +253,24 @@ body {
 .app-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 16px 14px 24px;
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.app-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.app-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-content::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 999px;
 }
 
 .screen {
@@ -253,6 +278,10 @@ body {
   flex-direction: column;
   gap: 14px;
   animation: screen-in 0.2s ease-out;
+}
+
+.screen[hidden] {
+  display: none !important;
 }
 
 .screen.is-active {
@@ -266,7 +295,7 @@ body {
 }
 
 .subpanel[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .screen-header {
@@ -288,7 +317,9 @@ body {
   line-height: 1.15;
 }
 
-/* CARTES MODULAIRES */
+/* =========================================================
+   CARTES MODULAIRES & BADGES
+   ========================================================= */
 .card {
   background-color: var(--bg-surface);
   border: var(--border-width) solid var(--border-color);
@@ -297,6 +328,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-shadow: var(--shadow-card);
 }
 
 .card-accent {
@@ -336,7 +368,7 @@ body {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: 999px;
   background-color: var(--bg-elevated);
   border: var(--border-width) solid var(--border-color);
@@ -424,6 +456,7 @@ body {
   border: var(--border-width) solid var(--border-strong);
   text-align: center;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .risk-score-box strong {
@@ -444,6 +477,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  min-width: 0;
 }
 
 .risk-bar-track,
@@ -477,7 +511,7 @@ body {
 
 .risk-advice {
   font-size: 0.84rem;
-  line-height: 1.38;
+  line-height: 1.4;
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -535,7 +569,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* GROS BOUTONS TACTILES D'ACTION */
+/* =========================================================
+   BOUTONS TACTILES D'ACTION
+   ========================================================= */
 .quick-actions-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -544,7 +580,7 @@ body {
 
 .btn-tactical {
   min-height: 44px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   border: var(--border-width) solid var(--border-strong);
   background-color: var(--bg-elevated);
@@ -556,7 +592,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: transform 0.1s ease, background-color 0.15s ease;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-tactical:active {
@@ -597,8 +633,14 @@ body {
 
 .weather-now-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+}
+
+@media (min-width: 360px) {
+  .weather-now-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .weather-tile {
@@ -649,6 +691,7 @@ body {
   font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .seg-btn.is-active {
@@ -663,8 +706,14 @@ body {
 
 .forecast-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 7px;
+}
+
+@media (min-width: 360px) {
+  .forecast-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .day-card {
@@ -678,7 +727,7 @@ body {
   gap: 3px;
   cursor: pointer;
   color: var(--text-primary);
-  transition: transform 0.1s ease, border-color 0.15s ease;
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .day-card:active {
@@ -713,7 +762,7 @@ body {
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   font-size: 0.82rem;
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .radar-frame {
@@ -727,7 +776,9 @@ body {
 
 #radar-canvas {
   width: 100%;
+  max-width: 420px;
   height: auto;
+  margin: 0 auto;
   display: block;
 }
 
@@ -762,7 +813,7 @@ body {
 .dot-bot { background-color: var(--accent); }
 
 /* =========================================================
-   MODULE CHECK-LIST : PROTOCOLES CAMP (ÉTAPE 3)
+   MODULE CHECK-LIST : PROTOCOLES CAMP
    ========================================================= */
 .camp-stats-row {
   display: flex;
@@ -791,14 +842,15 @@ body {
 }
 
 .filter-chip {
-  min-height: 36px;
+  min-height: 38px;
   border-radius: var(--radius-sm);
   border: var(--border-width) solid var(--border-color);
   background-color: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .filter-chip.is-active {
@@ -832,7 +884,7 @@ body {
   gap: 12px;
   cursor: pointer;
   color: var(--text-primary);
-  transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .task-item:active {
@@ -943,7 +995,7 @@ body {
 }
 
 /* =========================================================
-   MODULE CHECK-LIST : PAQUETAGE RAID (ÉTAPE 3)
+   MODULE CHECK-LIST : PAQUETAGE RAID
    ========================================================= */
 .config-group {
   display: flex;
@@ -977,6 +1029,7 @@ body {
   font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .choice-btn.is-active {
@@ -992,35 +1045,32 @@ body {
 }
 
 .gear-group-title {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 900;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--accent);
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .gear-card {
   background-color: var(--bg-surface);
   border: var(--border-width) solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 13px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  box-shadow: var(--shadow-card);
 }
 
-.gear-card.is-ok {
-  border-left: 5px solid var(--ok);
+.gear-card .btn-tactical {
+  margin-top: auto;
 }
 
-.gear-card.is-warn {
-  border-left: 5px solid var(--warn);
-}
-
-.gear-card.is-danger {
-  border-left: 5px solid var(--danger);
-}
+.gear-card.is-ok { border-left: 5px solid var(--ok); }
+.gear-card.is-warn { border-left: 5px solid var(--warn); }
+.gear-card.is-danger { border-left: 5px solid var(--danger); }
 
 .gear-meta {
   font-size: 0.78rem;
@@ -1046,8 +1096,8 @@ body {
 
 .empty-state {
   text-align: center;
-  padding: 20px 14px;
-  font-size: 0.86rem;
+  padding: 24px 16px;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--text-secondary);
   background-color: var(--bg-surface);
@@ -1056,7 +1106,7 @@ body {
 }
 
 /* =========================================================
-   BARRE DE NAVIGATION BASSE (GROS ONGLETS TACTILES)
+   BARRE DE NAVIGATION BASSE (MOBILE)
    ========================================================= */
 .bottom-nav {
   flex-shrink: 0;
@@ -1066,10 +1116,11 @@ body {
   border-top: var(--border-width) solid var(--border-color);
   padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
   gap: 6px;
+  z-index: 20;
 }
 
 .nav-btn {
-  min-height: 62px;
+  min-height: 60px;
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1080,7 +1131,7 @@ body {
   justify-content: center;
   gap: 5px;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .nav-btn:active {
@@ -1090,6 +1141,7 @@ body {
 .nav-icon {
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
 }
 
 .nav-label {
@@ -1111,20 +1163,21 @@ body {
 }
 
 /* =========================================================
-   TOAST DE RETOUR VISUEL & ANIMATIONS D'ALERTES
+   TOAST DE RETOUR VISUEL & ANIMATIONS
    ========================================================= */
 .toast {
-  position: absolute;
+  position: fixed;
   left: 14px;
   right: 14px;
-  bottom: 84px;
+  bottom: calc(82px + env(safe-area-inset-bottom));
   background-color: var(--text-primary);
   color: var(--text-inverse);
   font-size: 0.88rem;
   font-weight: 700;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-sm);
   text-align: center;
+  box-shadow: var(--shadow-toast);
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px);
@@ -1165,4 +1218,353 @@ body {
 @keyframes pulse-scan {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.65; }
+}
+
+/* =========================================================
+   ÉTATS DE SURVOL SOURIS (PC / POINTEUR FIN UNIQUEMENT)
+   ========================================================= */
+@media (hover: hover) {
+  .action-pill:hover,
+  .btn-tactical:hover,
+  .choice-btn:hover,
+  .filter-chip:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .action-sos:hover {
+    filter: brightness(1.1);
+  }
+
+  .nav-btn:not(.is-active):hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  .day-card:hover,
+  .task-item:hover {
+    border-color: var(--border-strong);
+  }
+
+  .link-btn:hover {
+    text-decoration: underline;
+  }
+}
+
+/* =========================================================
+   TABLETTE (>= 768px) : GRILLES 2 COLONNES
+   ========================================================= */
+@media (min-width: 768px) {
+  .status-header {
+    padding: 12px 24px;
+  }
+
+  .app-content {
+    padding: 20px 24px 28px;
+  }
+
+  /* Cockpit : Alerte plein format + Météo & Radar côte à côte */
+  #screen-cockpit.is-active {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  #screen-cockpit .screen-header,
+  #heatstroke-card {
+    grid-column: 1 / -1;
+  }
+
+  /* Check-list : Onglets centrés et listes en 2 colonnes */
+  #screen-checklist .segmented-control {
+    max-width: 440px;
+  }
+
+  .filter-strip {
+    max-width: 480px;
+  }
+
+  .task-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+  }
+
+  /* Paquetage Raid : Config + Verdict côte à côte, Matériel en 2 colonnes */
+  #checklist-panel-raid:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  .gear-list {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .gear-group-title {
+    grid-column: 1 / -1;
+  }
+
+  /* Robots & Star Command : 2 colonnes */
+  #screen-robots.is-active,
+  #screen-starcommand.is-active {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  #screen-robots .screen-header,
+  #screen-starcommand .screen-header {
+    grid-column: 1 / -1;
+  }
+
+  .bottom-nav {
+    padding: 8px 24px calc(10px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+}
+
+/* =========================================================
+   VERSION PC / DESKTOP (>= 1024px) : TABLEAU DE BORD COMPLET
+   Header horizontal + Sidebar gauche + Workspace multi-colonnes
+   ========================================================= */
+@media (min-width: 1024px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "nav content";
+  }
+
+  /* 1. Barre supérieure horizontale unique */
+  .status-header {
+    grid-area: header;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 28px;
+    gap: 24px;
+  }
+
+  /* Permet d'aligner mission-id (gauche), télémétrie (centre) et actions (droite) sans toucher au HTML */
+  .header-top {
+    display: contents;
+  }
+
+  .mission-id {
+    order: 1;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+  }
+
+  .telemetry-strip {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .metric-pill {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+  }
+
+  .metric-value {
+    margin-top: 0;
+  }
+
+  .header-actions {
+    order: 3;
+    gap: 10px;
+  }
+
+  /* 2. Transformation de la barre basse en Sidebar latérale gauche */
+  .bottom-nav {
+    grid-area: nav;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 20px 14px;
+    gap: 8px;
+    border-top: none;
+    border-right: var(--border-width) solid var(--border-color);
+  }
+
+  .nav-btn {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 10px 14px;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .nav-label {
+    font-size: 0.9rem;
+  }
+
+  /* 3. Zone de contenu principale PC */
+  .app-content {
+    grid-area: content;
+    padding: 28px 34px 40px;
+  }
+
+  .screen {
+    max-width: 1360px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .screen-header h2 {
+    font-size: 1.7rem;
+  }
+
+  .card {
+    padding: 20px;
+    gap: 14px;
+  }
+
+  /* Cockpit PC : Alerte structurée en 2 colonnes + Météo (7/12) / Radar (5/12) */
+  #screen-cockpit.is-active {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  #heatstroke-card {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    column-gap: 24px;
+    row-gap: 14px;
+    align-items: center;
+  }
+
+  #heatstroke-card .card-top {
+    grid-column: 1 / -1;
+  }
+
+  #heatstroke-card .risk-meter-row {
+    grid-column: 1;
+  }
+
+  #heatstroke-card .physio-grid {
+    grid-column: 2;
+  }
+
+  #heatstroke-card .factor-tags {
+    grid-column: 1;
+  }
+
+  #heatstroke-card .quick-actions-row {
+    grid-column: 2;
+  }
+
+  /* Météo à gauche (7 colonnes), Radar à droite (5 colonnes) */
+  #screen-cockpit > article:nth-of-type(2) {
+    grid-column: span 7;
+  }
+
+  #screen-cockpit > article:nth-of-type(3) {
+    grid-column: span 5;
+  }
+
+  /* Check-list Camp PC : Progression + Ajout côte à côte au-dessus de la liste */
+  #checklist-panel-camp:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  #camp-progress-card {
+    grid-column: 1;
+    grid-row: 1;
+    justify-content: space-between;
+  }
+
+  #checklist-panel-camp > .card:last-of-type {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: space-between;
+  }
+
+  #checklist-panel-camp .filter-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  #camp-task-list {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: 14px;
+  }
+
+  /* Toast flottant en bas à droite sur PC */
+  .toast {
+    left: auto;
+    right: 28px;
+    bottom: 28px;
+    min-width: 300px;
+    max-width: 440px;
+    text-align: left;
+  }
+}
+
+/* =========================================================
+   GRAND ÉCRAN PC (>= 1280px)
+   ========================================================= */
+@media (min-width: 1280px) {
+  :root {
+    --sidebar-width: 260px;
+  }
+
+  .gear-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .task-list {
+    gap: 16px;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITÉ : RÉDUCTION DES ANIMATIONS
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
