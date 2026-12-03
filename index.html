@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NAMIB-OS — Cockpit d'Assistance Explorateur</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="simulation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- BARRE DE STATUT PERMANENTE -->
+    <header class="status-header" aria-label="État général de la mission">
+      <div class="header-top">
+        <div class="mission-id">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div>
+            <h1 class="brand-title">NAMIB-OS</h1>
+            <p class="mission-meta">JOUR 42/121 · <span id="mission-clock">--:--:--</span></p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button
+            id="theme-toggle"
+            class="action-pill"
+            type="button"
+            aria-label="Basculer entre le mode Nuit et le mode Soleil"
+          >
+            <span id="theme-icon" aria-hidden="true">☀️</span>
+            <span id="theme-label">Soleil</span>
+          </button>
+
+          <button
+            id="sos-quick-btn"
+            class="action-pill action-sos"
+            type="button"
+            aria-label="Alerte d'urgence SOS"
+          >
+            SOS
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicateurs vitaux permanents -->
+      <div class="telemetry-strip" role="status" aria-label="Ressources et liaisons">
+        <div class="metric-pill is-ok" title="Liaison Satellite Star Command">
+          <span class="metric-label">SAT</span>
+          <strong class="metric-value" id="stat-sat">4/4</strong>
+        </div>
+        <div class="metric-pill is-ok" title="Batterie du terminal">
+          <span class="metric-label">BAT</span>
+          <strong class="metric-value" id="stat-bat">86%</strong>
+        </div>
+        <div class="metric-pill is-warn" id="pill-water" title="Réserve d'eau disponible">
+          <span class="metric-label">EAU</span>
+          <strong class="metric-value" id="stat-water">18.0 L</strong>
+        </div>
+        <div class="metric-pill is-ok" title="Énergie camp (solaire / éolien)">
+          <span class="metric-label">NRJ</span>
+          <strong class="metric-value" id="stat-energy">92%</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL (4 ÉCRANS) -->
+    <main class="app-content" id="app-content">
+
+      <!-- =====================================================
+           ÉCRAN 1 : COCKPIT NUMÉRIQUE PORTABLE (ÉTAPE 2 COMPLÈTE)
+           ===================================================== -->
+      <section
+        id="screen-cockpit"
+        class="screen is-active"
+        role="tabpanel"
+        aria-labelledby="tab-cockpit"
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 01 · AIDE À LA DÉCISION</span>
+          <h2>Cockpit Portable</h2>
+        </div>
+
+        <!-- 1. ALERTE PRÉDICTIVE DE COUP DE CHALEUR -->
+        <article class="card risk-card is-danger" id="heatstroke-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">INDICE COUP DE CHALEUR</span>
+              <h3 id="risk-decision">REPORTER LE DÉPART DU RAID</h3>
+            </div>
+            <span class="badge" id="risk-badge">RISQUE CRITIQUE</span>
+          </div>
+
+          <div class="risk-meter-row">
+            <div class="risk-score-box">
+              <strong id="risk-score">88</strong>
+              <span>/100</span>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-track">
+                <div class="risk-bar-fill" id="risk-bar-fill" style="width: 88%;"></div>
+              </div>
+              <p class="risk-advice" id="risk-advice"></p>
+            </div>
+          </div>
+
+          <!-- Facteurs aggravants détectés -->
+          <div class="factor-tags" id="risk-factors"></div>
+
+          <!-- Constantes physiologiques croisées -->
+          <div class="physio-grid" aria-label="Paramètres physiologiques">
+            <div class="mini-stat">
+              <span class="mini-stat-label">POULS</span>
+              <strong class="mini-stat-val" id="physio-hr">118 bpm</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">HYDRAT.</span>
+              <strong class="mini-stat-val" id="physio-hydro">56%</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">TEMP.</span>
+              <strong class="mini-stat-val" id="physio-temp">38.2°C</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">SAC RAID</span>
+              <strong class="mini-stat-val" id="physio-pack">70 kg</strong>
+            </div>
+          </div>
+
+          <!-- Actions rapides d'aide à la décision -->
+          <div class="quick-actions-row">
+            <button id="btn-drink-water" class="btn-tactical btn-primary" type="button">
+              💧 Boire 0,5 L
+            </button>
+            <button id="btn-toggle-preset" class="btn-tactical" type="button">
+              🌅 Simuler Aube 05h30
+            </button>
+          </div>
+        </article>
+
+        <!-- 2. MÉTÉO NAMIB (TEMPS RÉEL + 4 JOURS) -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">ENVIRONNEMENT · DÉSERT DU NAMIB</span>
+              <h3>Météo & Suivi 4 Jours</h3>
+            </div>
+            <span class="badge" id="weather-uv-badge">UV 12</span>
+          </div>
+
+          <p class="weather-summary" id="weather-summary">
+            Canicule extrême · Bouffées d'air brûlant
+          </p>
+
+          <!-- Relevés temps réel -->
+          <div class="weather-now-grid">
+            <div class="weather-tile is-hot">
+              <span class="tile-label">SOL</span>
+              <strong class="tile-val" id="w-ground">+70°C</strong>
+            </div>
+            <div class="weather-tile is-hot">
+              <span class="tile-label">AIR</span>
+              <strong class="tile-val" id="w-air">47°C</strong>
+            </div>
+            <div class="weather-tile">
+              <span class="tile-label">HYGRO</span>
+              <strong class="tile-val" id="w-humidity">8%</strong>
+            </div>
+            <div class="weather-tile">
+              <span class="tile-label">VENT</span>
+              <strong class="tile-val" id="w-wind">34 km/h</strong>
+            </div>
+          </div>
+
+          <!-- Sélecteur Historique 4j / Prévisions Raid 4j -->
+          <div class="segmented-control" role="tablist" aria-label="Période météo">
+            <button
+              type="button"
+              class="seg-btn is-active"
+              data-weather-mode="history"
+              role="tab"
+              aria-selected="true"
+            >
+              Cumul 4 jours
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-weather-mode="forecast"
+              role="tab"
+              aria-selected="false"
+            >
+              Prévisions Raid 4j
+            </button>
+          </div>
+
+          <!-- Grille des 4 jours -->
+          <div class="forecast-grid" id="weather-days-grid"></div>
+
+          <!-- Détail du jour sélectionné -->
+          <div class="day-detail-box" id="weather-day-detail"></div>
+        </article>
+
+        <!-- 3. RADAR TACTIQUE & POSITION GPS -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">LOCALISATION & ITINÉRAIRE</span>
+              <h3>Radar GPS · Raid 4j</h3>
+            </div>
+            <span class="badge" id="gps-mode-badge">SIMULÉ NAMIB</span>
+          </div>
+
+          <!-- Canvas Radar adaptatif Nuit / Soleil -->
+          <div class="radar-frame">
+            <canvas
+              id="radar-canvas"
+              width="340"
+              height="270"
+              aria-label="Radar de position explorateur, camp, hélisurface et itinéraire"
+            ></canvas>
+            <div class="radar-legend">
+              <span><i class="dot dot-me"></i> Moi</span>
+              <span><i class="dot dot-camp"></i> Camp</span>
+              <span><i class="dot dot-heli"></i> Hélisurface</span>
+              <span><i class="dot dot-bot"></i> QrX16</span>
+            </div>
+          </div>
+
+          <!-- Télémétrie GPS -->
+          <div class="gps-telemetry-grid">
+            <div class="mini-stat">
+              <span class="mini-stat-label">LATITUDE</span>
+              <strong class="mini-stat-val" id="gps-lat">24.7241° S</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">LONGITUDE</span>
+              <strong class="mini-stat-val" id="gps-lon">15.3418° E</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">DIST. CAMP</span>
+              <strong class="mini-stat-val" id="gps-dist-camp">0.4 km</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">HÉLISURFACE</span>
+              <strong class="mini-stat-val" id="gps-dist-heli">1.6 km</strong>
+            </div>
+          </div>
+
+          <!-- Contrôles GPS -->
+          <div class="quick-actions-row">
+            <button id="btn-gps-real" class="btn-tactical" type="button">
+              📍 GPS Réel
+            </button>
+            <button id="btn-sim-move" class="btn-tactical btn-primary" type="button">
+              ▶ Simuler marche
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- ÉCRAN 2 : CHECK-LIST -->
+      <section
+        id="screen-checklist"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-checklist"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 02 · MAINTENANCE & RAID</span>
+          <h2>Check-list & Suivi</h2>
+        </div>
+
+        <article class="card card-accent">
+          <div class="card-top">
+            <h3>Protocoles quotidiens du camp</h3>
+            <span class="badge badge-pending">Étape 3</span>
+          </div>
+          <p class="card-desc">
+            Bilans de santé, entretien panneaux solaires, éoliennes, robots et vérification des systèmes de survie.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Préparation de sortie (Raid 4 jours)</h3>
+            <span class="badge">Auto-check</span>
+          </div>
+          <p class="card-desc">
+            Contrôle rapide du paquetage (vivres, eau, radio, sécurité) et état de charge / connectique du matériel.
+          </p>
+        </article>
+      </section>
+
+      <!-- ÉCRAN 3 : ROBOTS -->
+      <section
+        id="screen-robots"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-robots"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 03 · INTEROPÉRABILITÉ</span>
+          <h2>Flotte de Robots</h2>
+        </div>
+
+        <article class="card card-accent">
+          <div class="card-top">
+            <h3>QrX16 · Robot Mule 4×4</h3>
+            <span class="badge badge-pending">Étape 4</span>
+          </div>
+          <p class="card-desc">
+            Suivi automatisé, niveau de batterie et commande d'extraction d'urgence vers le camp ou l'hélisurface.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>CH2019 · Sentinelle Périmétrique</h3>
+            <span class="badge">Veille</span>
+          </div>
+          <p class="card-desc">
+            Ronde autour du camp et alertes sonores + vibratiles (détection de serpent, orage imminent).
+          </p>
+        </article>
+      </section>
+
+      <!-- ÉCRAN 4 : STAR COMMAND -->
+      <section
+        id="screen-starcommand"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-starcommand"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 04 · TÉLÉ-ASSISTANCE VIE</span>
+          <h2>Star Command</h2>
+        </div>
+
+        <article class="card card-accent">
+          <div class="card-top">
+            <h3>Vigilance & Détecteur « Homme mort »</h3>
+            <span class="badge badge-pending">Étape 5</span>
+          </div>
+          <p class="card-desc">
+            Surveillance automatique d'activité, rythme cardiaque, hydratation et déclenchement sans intervention humaine.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Journal de télémétrie QG</h3>
+            <span class="badge">Liaison SAT</span>
+          </div>
+          <p class="card-desc">
+            Flux des paquets de données envoyés automatiquement au centre de contrôle central.
+          </p>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- NAVIGATION BASSE (ERGONOMIE UNE MAIN) -->
+    <nav class="bottom-nav" role="tablist" aria-label="Navigation principale">
+      <button
+        id="tab-cockpit"
+        class="nav-btn is-active"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="screen-cockpit"
+        data-target="cockpit"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 3"></path>
+          <path d="M12 3v2M21 12h-2M12 21v-2M5 12H3"></path>
+        </svg>
+        <span class="nav-label">Cockpit</span>
+      </button>
+
+      <button
+        id="tab-checklist"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-checklist"
+        data-target="checklist"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+          <path d="M8 9l2 2 4-4"></path>
+          <path d="M8 15h8"></path>
+        </svg>
+        <span class="nav-label">Check-list</span>
+      </button>
+
+      <button
+        id="tab-robots"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-robots"
+        data-target="robots"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="4" y="7" width="16" height="11" rx="2"></rect>
+          <path d="M12 7V3"></path>
+          <circle cx="12" cy="2.5" r="1"></circle>
+          <circle cx="9" cy="12.5" r="1.5"></circle>
+          <circle cx="15" cy="12.5" r="1.5"></circle>
+          <path d="M6 18v2M18 18v2"></path>
+        </svg>
+        <span class="nav-label">Robots</span>
+      </button>
+
+      <button
+        id="tab-starcommand"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-starcommand"
+        data-target="starcommand"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+          <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+          <circle cx="12" cy="12" r="2"></circle>
+          <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+          <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"></path>
+        </svg>
+        <span class="nav-label">Star Cmd</span>
+      </button>
+    </nav>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  </div>
+</body>
+</html>

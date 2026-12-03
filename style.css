@@ -1,0 +1,846 @@
+/* =========================================================
+   NAMIB-OS — Design Système "Survie Extrême / Spatial"
+   Thème par défaut : Mode Nuit (spatial sombre haute lisibilité)
+   Thème alternatif : Mode Soleil (contraste maximal plein désert)
+   ========================================================= */
+
+:root,
+[data-theme="night"] {
+  --bg-outer: #05070a;
+  --bg-app: #0d1117;
+  --bg-surface: #161b22;
+  --bg-elevated: #1f2630;
+  --border-color: #2f3846;
+  --border-strong: #465366;
+
+  --text-primary: #f3f6fa;
+  --text-secondary: #9aa6b8;
+  --text-inverse: #0b0e13;
+
+  --accent: #ff7a1a;
+  --accent-soft: rgba(255, 122, 26, 0.16);
+  --cyan: #38bdf8;
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.15);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+
+  --radar-bg: #080c12;
+  --radar-grid: rgba(56, 189, 248, 0.22);
+  --radar-sweep: rgba(56, 189, 248, 0.28);
+
+  --border-width: 1.5px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --shadow-shell: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+/* MODE SOLEIL : Contraste maximal pour lecture en plein soleil */
+[data-theme="sun"] {
+  --bg-outer: #d4cec3;
+  --bg-app: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ece8df;
+  --border-color: #18181b;
+  --border-strong: #000000;
+
+  --text-primary: #000000;
+  --text-secondary: #27272a;
+  --text-inverse: #ffffff;
+
+  --accent: #c2410c;
+  --accent-soft: #ffedd5;
+  --cyan: #0369a1;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+
+  --radar-bg: #f0ece2;
+  --radar-grid: rgba(0, 0, 0, 0.24);
+  --radar-sweep: rgba(194, 65, 12, 0.24);
+
+  --border-width: 2px;
+  --shadow-shell: 0 18px 45px rgba(0, 0, 0, 0.22);
+}
+
+/* RESET & BASE */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-outer);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* CHÂSSIS MOBILE CENTRÉ SUR PC, PLEIN ÉCRAN SUR TÉLÉPHONE */
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  background-color: var(--bg-app);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 520px) {
+  .app-shell {
+    max-width: 430px;
+    height: min(860px, 94dvh);
+    border-radius: 28px;
+    border: 3px solid var(--border-strong);
+    box-shadow: var(--shadow-shell);
+  }
+}
+
+/* =========================================================
+   BARRE DE STATUT PERMANENTE (HEADER)
+   ========================================================= */
+.status-header {
+  flex-shrink: 0;
+  background-color: var(--bg-surface);
+  border-bottom: var(--border-width) solid var(--border-color);
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mission-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--ok);
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+
+.mission-meta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-pill {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.action-pill:active {
+  transform: scale(0.95);
+}
+
+.action-sos {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  min-width: 54px;
+  justify-content: center;
+}
+
+.telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.metric-pill {
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.metric-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.metric-value {
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.metric-pill.is-ok .metric-value { color: var(--ok); }
+.metric-pill.is-warn .metric-value { color: var(--warn); }
+.metric-pill.is-danger {
+  border-color: var(--danger);
+  animation: pulse-alert 1.4s infinite;
+}
+.metric-pill.is-danger .metric-value { color: var(--danger); }
+
+/* =========================================================
+   ZONE DE CONTENU PRINCIPAL & ÉCRANS
+   ========================================================= */
+.app-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px 24px;
+  scroll-behavior: smooth;
+}
+
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  animation: screen-in 0.2s ease-out;
+}
+
+.screen.is-active {
+  display: flex;
+}
+
+.screen-header {
+  margin-bottom: 2px;
+}
+
+.screen-kicker {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.screen-header h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* CARTES MODULAIRES */
+.card {
+  background-color: var(--bg-surface);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-accent {
+  border-left: 5px solid var(--accent);
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mini-kicker {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.card h3 {
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.card-desc {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-color);
+  color: var(--text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badge-pending {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* =========================================================
+   MODULE COCKPIT 1 : CARTE RISQUE COUP DE CHALEUR
+   ========================================================= */
+.risk-card {
+  border-left: 6px solid var(--danger);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.risk-card.is-danger {
+  border-color: var(--danger);
+  background: linear-gradient(180deg, var(--danger-soft), var(--bg-surface) 65%);
+}
+
+.risk-card.is-warn {
+  border-color: var(--warn);
+  background: linear-gradient(180deg, var(--warn-soft), var(--bg-surface) 65%);
+}
+
+.risk-card.is-ok {
+  border-color: var(--ok);
+  background: linear-gradient(180deg, var(--ok-soft), var(--bg-surface) 65%);
+}
+
+.risk-card.is-danger #risk-badge {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.risk-card.is-warn #risk-badge {
+  background-color: var(--warn);
+  border-color: var(--warn);
+  color: #000000;
+}
+
+.risk-card.is-ok #risk-badge {
+  background-color: var(--ok);
+  border-color: var(--ok);
+  color: #ffffff;
+}
+
+.risk-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.risk-score-box {
+  min-width: 72px;
+  padding: 10px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-strong);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.risk-score-box strong {
+  font-size: 1.65rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.risk-score-box span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.risk-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.risk-bar-track {
+  height: 12px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.risk-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--danger);
+  transition: width 0.35s ease, background-color 0.25s ease;
+}
+
+.risk-card.is-warn .risk-bar-fill { background-color: var(--warn); }
+.risk-card.is-ok .risk-bar-fill { background-color: var(--ok); }
+
+.risk-advice {
+  font-size: 0.84rem;
+  line-height: 1.38;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.factor-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.factor-tag {
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.physio-grid,
+.gps-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 360px) {
+  .physio-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.mini-stat {
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.mini-stat-label {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.mini-stat-val {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* GROS BOUTONS TACTILES D'ACTION */
+.quick-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.btn-tactical {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.83rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.btn-tactical:active {
+  transform: scale(0.96);
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-tactical.is-active-toggle {
+  background-color: var(--ok);
+  border-color: var(--ok);
+  color: #ffffff;
+}
+
+/* =========================================================
+   MODULE COCKPIT 2 : MÉTÉO 4 JOURS
+   ========================================================= */
+.weather-summary {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.weather-now-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.weather-tile {
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.weather-tile.is-hot {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.tile-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.tile-val {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.94rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  background-color: var(--bg-elevated);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-color);
+}
+
+.seg-btn {
+  min-height: 36px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.seg-btn.is-active {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+[data-theme="sun"] .seg-btn.is-active {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.day-card {
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 8px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.day-card:active {
+  transform: scale(0.96);
+}
+
+.day-card.is-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.day-name {
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.day-date {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.day-temps {
+  font-size: 0.82rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.day-ground {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.day-risk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 2px;
+}
+
+.day-risk-dot.is-critique { background-color: var(--danger); }
+.day-risk-dot.is-élevé { background-color: var(--accent); }
+.day-risk-dot.is-modéré { background-color: var(--warn); }
+.day-risk-dot.is-faible { background-color: var(--ok); }
+
+.day-detail-box {
+  background-color: var(--bg-elevated);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.day-detail-box strong {
+  color: var(--text-primary);
+}
+
+/* =========================================================
+   MODULE COCKPIT 3 : RADAR & GPS
+   ========================================================= */
+.radar-frame {
+  background-color: var(--radar-bg);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#radar-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.radar-legend {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 8px;
+  background-color: var(--bg-elevated);
+  border-top: var(--border-width) solid var(--border-color);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.radar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dot-me { background-color: var(--cyan); }
+.dot-camp { background-color: var(--ok); }
+.dot-heli { background-color: var(--danger); }
+.dot-bot { background-color: var(--accent); }
+
+/* =========================================================
+   BARRE DE NAVIGATION BASSE (GROS ONGLETS TACTILES)
+   ========================================================= */
+.bottom-nav {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background-color: var(--bg-surface);
+  border-top: var(--border-width) solid var(--border-color);
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  gap: 6px;
+}
+
+.nav-btn {
+  min-height: 62px;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.nav-btn:active {
+  transform: scale(0.95);
+}
+
+.nav-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.nav-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.nav-btn.is-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme="sun"] .nav-btn.is-active {
+  background-color: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+/* =========================================================
+   TOAST DE RETOUR VISUEL & ANIMATIONS D'ALERTES
+   ========================================================= */
+.toast {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 84px;
+  background-color: var(--text-primary);
+  color: var(--text-inverse);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 50;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast.is-danger {
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-alert {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+}
