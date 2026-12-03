@@ -69,7 +69,7 @@
     <main class="app-content" id="app-content">
 
       <!-- =====================================================
-           ÉCRAN 1 : COCKPIT NUMÉRIQUE PORTABLE (ÉTAPE 2 COMPLÈTE)
+           ÉCRAN 1 : COCKPIT NUMÉRIQUE PORTABLE (ÉTAPE 2)
            ===================================================== -->
       <section
         id="screen-cockpit"
@@ -105,10 +105,8 @@
             </div>
           </div>
 
-          <!-- Facteurs aggravants détectés -->
           <div class="factor-tags" id="risk-factors"></div>
 
-          <!-- Constantes physiologiques croisées -->
           <div class="physio-grid" aria-label="Paramètres physiologiques">
             <div class="mini-stat">
               <span class="mini-stat-label">POULS</span>
@@ -123,12 +121,11 @@
               <strong class="mini-stat-val" id="physio-temp">38.2°C</strong>
             </div>
             <div class="mini-stat">
-              <span class="mini-stat-label">SAC RAID</span>
+              <span class="mini-stat-label">PORTAGE</span>
               <strong class="mini-stat-val" id="physio-pack">70 kg</strong>
             </div>
           </div>
 
-          <!-- Actions rapides d'aide à la décision -->
           <div class="quick-actions-row">
             <button id="btn-drink-water" class="btn-tactical btn-primary" type="button">
               💧 Boire 0,5 L
@@ -153,7 +150,6 @@
             Canicule extrême · Bouffées d'air brûlant
           </p>
 
-          <!-- Relevés temps réel -->
           <div class="weather-now-grid">
             <div class="weather-tile is-hot">
               <span class="tile-label">SOL</span>
@@ -173,7 +169,6 @@
             </div>
           </div>
 
-          <!-- Sélecteur Historique 4j / Prévisions Raid 4j -->
           <div class="segmented-control" role="tablist" aria-label="Période météo">
             <button
               type="button"
@@ -195,10 +190,7 @@
             </button>
           </div>
 
-          <!-- Grille des 4 jours -->
           <div class="forecast-grid" id="weather-days-grid"></div>
-
-          <!-- Détail du jour sélectionné -->
           <div class="day-detail-box" id="weather-day-detail"></div>
         </article>
 
@@ -212,7 +204,6 @@
             <span class="badge" id="gps-mode-badge">SIMULÉ NAMIB</span>
           </div>
 
-          <!-- Canvas Radar adaptatif Nuit / Soleil -->
           <div class="radar-frame">
             <canvas
               id="radar-canvas"
@@ -228,7 +219,6 @@
             </div>
           </div>
 
-          <!-- Télémétrie GPS -->
           <div class="gps-telemetry-grid">
             <div class="mini-stat">
               <span class="mini-stat-label">LATITUDE</span>
@@ -248,7 +238,6 @@
             </div>
           </div>
 
-          <!-- Contrôles GPS -->
           <div class="quick-actions-row">
             <button id="btn-gps-real" class="btn-tactical" type="button">
               📍 GPS Réel
@@ -260,7 +249,9 @@
         </article>
       </section>
 
-      <!-- ÉCRAN 2 : CHECK-LIST -->
+      <!-- =====================================================
+           ÉCRAN 2 : CHECK-LIST, PLANIFICATION & PAQUETAGE (ÉTAPE 3)
+           ===================================================== -->
       <section
         id="screen-checklist"
         class="screen"
@@ -273,25 +264,178 @@
           <h2>Check-list & Suivi</h2>
         </div>
 
-        <article class="card card-accent">
-          <div class="card-top">
-            <h3>Protocoles quotidiens du camp</h3>
-            <span class="badge badge-pending">Étape 3</span>
-          </div>
-          <p class="card-desc">
-            Bilans de santé, entretien panneaux solaires, éoliennes, robots et vérification des systèmes de survie.
-          </p>
-        </article>
+        <!-- Sélecteur Sous-module : Protocoles Camp / Paquetage Raid -->
+        <div class="segmented-control" role="tablist" aria-label="Mode de vérification">
+          <button
+            type="button"
+            class="seg-btn is-active"
+            data-checklist-tab="camp"
+            role="tab"
+            aria-selected="true"
+          >
+            📋 Protocoles Camp
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-checklist-tab="raid"
+            role="tab"
+            aria-selected="false"
+          >
+            🎒 Paquetage Raid
+          </button>
+        </div>
 
-        <article class="card">
-          <div class="card-top">
-            <h3>Préparation de sortie (Raid 4 jours)</h3>
-            <span class="badge">Auto-check</span>
+        <!-- VUE 2A : PROTOCOLES DU CAMP -->
+        <div id="checklist-panel-camp" class="subpanel">
+          <!-- Résumé progression & conformité cahier des charges -->
+          <article class="card card-accent" id="camp-progress-card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">CAHIER DES CHARGES · JOUR 42</span>
+                <h3 id="camp-progress-title">2 / 8 protocoles validés</h3>
+              </div>
+              <span class="badge" id="camp-progress-badge">25%</span>
+            </div>
+
+            <div class="progress-track" aria-label="Progression des protocoles du camp">
+              <div class="progress-fill" id="camp-progress-fill" style="width: 25%;"></div>
+            </div>
+
+            <div class="camp-stats-row">
+              <span id="camp-critical-stat">Critiques restants : 3</span>
+              <button id="btn-reset-daily" class="link-btn" type="button">
+                ↻ Nouvelle journée
+              </button>
+            </div>
+          </article>
+
+          <!-- Filtres rapides une main -->
+          <div class="filter-strip" role="group" aria-label="Filtrer les tâches">
+            <button type="button" class="filter-chip is-active" data-task-filter="all">Toutes</button>
+            <button type="button" class="filter-chip" data-task-filter="todo">À faire</button>
+            <button type="button" class="filter-chip" data-task-filter="repeat">Répétitives</button>
+            <button type="button" class="filter-chip" data-task-filter="once">Ponctuelles</button>
           </div>
-          <p class="card-desc">
-            Contrôle rapide du paquetage (vivres, eau, radio, sécurité) et état de charge / connectique du matériel.
-          </p>
-        </article>
+
+          <!-- Liste interactive des tâches -->
+          <div class="task-list" id="camp-task-list"></div>
+
+          <!-- Ajout rapide d'une tâche ponctuelle -->
+          <article class="card">
+            <span class="mini-kicker">AJOUT RAPIDE · OPÉRATION PONCTUELLE</span>
+            <form id="form-add-task" class="add-task-form">
+              <input
+                type="text"
+                id="input-task-title"
+                class="tactical-input"
+                placeholder="Ex : Calibrer anémomètre Nord..."
+                maxlength="70"
+                required
+              />
+              <div class="add-task-row">
+                <select id="input-task-cat" class="tactical-select" aria-label="Catégorie">
+                  <option value="Science">Science</option>
+                  <option value="Santé">Santé</option>
+                  <option value="Énergie">Énergie</option>
+                  <option value="Survie">Survie</option>
+                  <option value="Robots">Robots</option>
+                  <option value="Camp">Camp</option>
+                </select>
+                <button type="submit" class="btn-tactical btn-primary">
+                  + Ajouter
+                </button>
+              </div>
+            </form>
+          </article>
+        </div>
+
+        <!-- VUE 2B : VÉRIFICATEUR AUTOMATIQUE DE PAQUETAGE RAID -->
+        <div id="checklist-panel-raid" class="subpanel" hidden>
+          <!-- Paramètres de sortie -->
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">CONFIGURATION SORTIE EXTRAVÉHICULAIRE</span>
+                <h3>Paramètres du Raid</h3>
+              </div>
+              <span class="badge" id="raid-weight-badge">70 kg total</span>
+            </div>
+
+            <div class="config-group">
+              <span class="config-label">DURÉE DE SORTIE</span>
+              <div class="choice-row">
+                <button type="button" class="choice-btn" data-raid-duration="1">1 jour</button>
+                <button type="button" class="choice-btn" data-raid-duration="2">2 jours</button>
+                <button type="button" class="choice-btn is-active" data-raid-duration="4">4 jours</button>
+              </div>
+            </div>
+
+            <div class="config-group">
+              <span class="config-label">CONDITIONS / DIFFICULTÉ</span>
+              <div class="choice-row choice-row-2">
+                <button type="button" class="choice-btn" data-raid-difficulty="standard">Standard</button>
+                <button type="button" class="choice-btn is-active" data-raid-difficulty="extreme">Extrême (+70°C)</button>
+              </div>
+            </div>
+
+            <div class="config-group">
+              <span class="config-label">MODE DE DÉPLACEMENT</span>
+              <div class="choice-row choice-row-2">
+                <button type="button" class="choice-btn" data-raid-support="foot">🥾 À pied seul</button>
+                <button type="button" class="choice-btn is-active" data-raid-support="qrx16">🤖 Avec QrX16</button>
+              </div>
+            </div>
+
+            <button id="btn-run-autoscan" class="btn-tactical btn-primary btn-full" type="button">
+              ⚡ Lancer Auto-Check RFID & Télémétrie
+            </button>
+          </article>
+
+          <!-- Verdict automatique GO / NO-GO -->
+          <article class="card risk-card is-danger" id="raid-verdict-card" aria-live="polite">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">DIAGNOSTIC AUTOMATIQUE PAQUETAGE</span>
+                <h3 id="raid-verdict-title">DÉPART BLOQUÉ (NO-GO)</h3>
+              </div>
+              <span class="badge" id="raid-verdict-badge">ANOMALIES</span>
+            </div>
+
+            <p class="risk-advice" id="raid-verdict-advice"></p>
+
+            <div class="physio-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">CONFORMES</span>
+                <strong class="mini-stat-val" id="raid-stat-ok">5/9</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">ANOMALIES</span>
+                <strong class="mini-stat-val" id="raid-stat-ko">4</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">EAU REQ.</span>
+                <strong class="mini-stat-val" id="raid-stat-water">20.0 L</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">DOS / MULE</span>
+                <strong class="mini-stat-val" id="raid-stat-load">25 / 45 kg</strong>
+              </div>
+            </div>
+
+            <div class="quick-actions-row">
+              <button id="btn-fix-all-gear" class="btn-tactical btn-primary" type="button">
+                ✅ Tout résoudre auto
+              </button>
+              <button id="btn-reset-gear" class="btn-tactical" type="button">
+                ↺ Simuler pannes
+              </button>
+            </div>
+          </article>
+
+          <!-- Liste détaillée des équipements contrôlés -->
+          <div class="gear-list" id="raid-gear-list"></div>
+        </div>
       </section>
 
       <!-- ÉCRAN 3 : ROBOTS -->

@@ -259,6 +259,16 @@ body {
   display: flex;
 }
 
+.subpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subpanel[hidden] {
+  display: none;
+}
+
 .screen-header {
   margin-bottom: 2px;
 }
@@ -341,8 +351,26 @@ body {
   color: var(--accent);
 }
 
+.badge-ok {
+  background-color: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.badge-warn {
+  background-color: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.badge-danger {
+  background-color: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 /* =========================================================
-   MODULE COCKPIT 1 : CARTE RISQUE COUP DE CHALEUR
+   CARTES RISQUE & VERDICT (COCKPIT & PAQUETAGE)
    ========================================================= */
 .risk-card {
   border-left: 6px solid var(--danger);
@@ -364,19 +392,19 @@ body {
   background: linear-gradient(180deg, var(--ok-soft), var(--bg-surface) 65%);
 }
 
-.risk-card.is-danger #risk-badge {
+.risk-card.is-danger .badge {
   background-color: var(--danger);
   border-color: var(--danger);
   color: #ffffff;
 }
 
-.risk-card.is-warn #risk-badge {
+.risk-card.is-warn .badge {
   background-color: var(--warn);
   border-color: var(--warn);
   color: #000000;
 }
 
-.risk-card.is-ok #risk-badge {
+.risk-card.is-ok .badge {
   background-color: var(--ok);
   border-color: var(--ok);
   color: #ffffff;
@@ -418,7 +446,8 @@ body {
   gap: 7px;
 }
 
-.risk-bar-track {
+.risk-bar-track,
+.progress-track {
   height: 12px;
   width: 100%;
   border-radius: 999px;
@@ -427,11 +456,20 @@ body {
   overflow: hidden;
 }
 
-.risk-bar-fill {
+.risk-bar-fill,
+.progress-fill {
   height: 100%;
   border-radius: 999px;
   background-color: var(--danger);
   transition: width 0.35s ease, background-color 0.25s ease;
+}
+
+.progress-fill {
+  background-color: var(--accent);
+}
+
+.progress-fill.is-complete {
+  background-color: var(--ok);
 }
 
 .risk-card.is-warn .risk-bar-fill { background-color: var(--warn); }
@@ -492,7 +530,7 @@ body {
 .mini-stat-val {
   display: block;
   margin-top: 2px;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -525,6 +563,10 @@ body {
   transform: scale(0.96);
 }
 
+.btn-full {
+  width: 100%;
+}
+
 .btn-primary {
   background-color: var(--accent);
   border-color: var(--accent);
@@ -537,8 +579,15 @@ body {
   color: #ffffff;
 }
 
+.btn-tactical.is-scanning {
+  background-color: var(--cyan);
+  border-color: var(--cyan);
+  color: #000000;
+  animation: pulse-scan 0.9s infinite;
+}
+
 /* =========================================================
-   MODULE COCKPIT 2 : MÉTÉO 4 JOURS
+   MODULE COCKPIT : MÉTÉO & RADAR
    ========================================================= */
 .weather-summary {
   font-size: 0.88rem;
@@ -592,12 +641,12 @@ body {
 }
 
 .seg-btn {
-  min-height: 36px;
+  min-height: 38px;
   border: none;
   border-radius: 7px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
 }
@@ -641,29 +690,10 @@ body {
   background-color: var(--accent-soft);
 }
 
-.day-name {
-  font-size: 0.78rem;
-  font-weight: 900;
-}
-
-.day-date {
-  font-size: 0.65rem;
-  color: var(--text-secondary);
-  font-weight: 700;
-}
-
-.day-temps {
-  font-size: 0.82rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-}
-
-.day-ground {
-  font-size: 0.68rem;
-  font-weight: 800;
-  color: var(--accent);
-}
+.day-name { font-size: 0.78rem; font-weight: 900; }
+.day-date { font-size: 0.65rem; color: var(--text-secondary); font-weight: 700; }
+.day-temps { font-size: 0.82rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.day-ground { font-size: 0.68rem; font-weight: 800; color: var(--accent); }
 
 .day-risk-dot {
   width: 8px;
@@ -686,13 +716,6 @@ body {
   line-height: 1.45;
 }
 
-.day-detail-box strong {
-  color: var(--text-primary);
-}
-
-/* =========================================================
-   MODULE COCKPIT 3 : RADAR & GPS
-   ========================================================= */
 .radar-frame {
   background-color: var(--radar-bg);
   border: var(--border-width) solid var(--border-strong);
@@ -737,6 +760,300 @@ body {
 .dot-camp { background-color: var(--ok); }
 .dot-heli { background-color: var(--danger); }
 .dot-bot { background-color: var(--accent); }
+
+/* =========================================================
+   MODULE CHECK-LIST : PROTOCOLES CAMP (ÉTAPE 3)
+   ========================================================= */
+.camp-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.filter-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.filter-chip {
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.filter-chip.is-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme="sun"] .filter-chip.is-active {
+  background-color: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+.task-list,
+.gear-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-item {
+  width: 100%;
+  text-align: left;
+  background-color: var(--bg-surface);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.task-item:active {
+  transform: scale(0.985);
+}
+
+.task-item.is-critical:not(.is-done) {
+  border-left: 5px solid var(--danger);
+}
+
+.task-item.is-done {
+  border-color: var(--ok);
+  background-color: var(--bg-elevated);
+  opacity: 0.82;
+}
+
+.task-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 900;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.task-item.is-done .task-check {
+  background-color: var(--ok);
+  border-color: var(--ok);
+  color: #ffffff;
+}
+
+.task-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.task-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.task-item.is-done .task-title {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.task-detail {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.tag-pill {
+  font-size: 0.67rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.tag-pill.is-crit {
+  background-color: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.add-task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.add-task-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tactical-input,
+.tactical-select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  width: 100%;
+}
+
+/* =========================================================
+   MODULE CHECK-LIST : PAQUETAGE RAID (ÉTAPE 3)
+   ========================================================= */
+.config-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.config-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.choice-row-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.choice-btn {
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-color);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.choice-btn.is-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme="sun"] .choice-btn.is-active {
+  background-color: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+.gear-group-title {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-top: 4px;
+}
+
+.gear-card {
+  background-color: var(--bg-surface);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gear-card.is-ok {
+  border-left: 5px solid var(--ok);
+}
+
+.gear-card.is-warn {
+  border-left: 5px solid var(--warn);
+}
+
+.gear-card.is-danger {
+  border-left: 5px solid var(--danger);
+}
+
+.gear-meta {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.gear-issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gear-issue {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--danger);
+}
+
+.gear-card.is-warn .gear-issue {
+  color: var(--warn);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 20px 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: var(--border-width) dashed var(--border-color);
+  border-radius: var(--radius-md);
+}
 
 /* =========================================================
    BARRE DE NAVIGATION BASSE (GROS ONGLETS TACTILES)
@@ -843,4 +1160,9 @@ body {
   50% {
     box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
   }
+}
+
+@keyframes pulse-scan {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
 }

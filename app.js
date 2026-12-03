@@ -1,5 +1,5 @@
 /* =========================================================
-   NAMIB-OS — Étape 2 : Navigation, Thème & Écran Cockpit
+   NAMIB-OS — Étape 3 : Navigation, Cockpit & Check-list / Raid
    ========================================================= */
 
 const STORAGE_KEY = "namib_os_state_v1";
@@ -8,20 +8,56 @@ const DEFAULT_STATE = {
   activeScreen: "cockpit",
   theme: "night", // "night" | "sun"
   weatherMode: "history", // "history" | "forecast"
-  selectedDayIndex: 3
+  selectedDayIndex: 3,
+  // État Étape 3
+  checklistTab: "camp", // "camp" | "raid"
+  taskFilter: "all", // "all" | "todo" | "repeat" | "once"
+  completedTasks: null, // initialisé depuis NamibSim.campTasks si null
+  customTasks: [],
+  raidConfig: {
+    duration: 4,
+    difficulty: "extreme",
+    support: "qrx16"
+  },
+  gearOverrides: {}
 };
 
 let appState = loadState();
 let toastTimer = null;
 let radarAngle = 0;
 
+// --- Utilitaire d'échappement HTML ---
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 // --- Persistance locale (localStorage) ---
 function loadState() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? { ...DEFAULT_STATE, ...JSON.parse(saved) } : { ...DEFAULT_STATE };
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    const saved = JSON.parse(raw);
+    return {
+      ...DEFAULT_STATE,
+      ...saved,
+      raidConfig: {
+        ...DEFAULT_STATE.raidConfig,
+        ...(saved.raidConfig || {})
+      },
+      customTasks: Array.isArray(saved.customTasks) ? saved.customTasks : [],
+      gearOverrides: saved.gearOverrides && typeof saved.gearOverrides === "object" ? saved.gearOverrides : {}
+    };
   } catch {
-    return { ...DEFAULT_STATE };
+    return {
+      ...DEFAULT_STATE,
+      raidConfig: { ...DEFAULT_STATE.raidConfig },
+      customTasks: [],
+      gearOverrides: {}
+    };
   }
 }
 
@@ -30,6 +66,16 @@ function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
   } catch {
     // Stockage indisponible
+  }
+}
+
+function ensureInitialTaskState() {
+  if (!appState.completedTasks || typeof appState.completedTasks !== "object") {
+    appState.completedTasks = {};
+    window.NamibSim.campTasks.forEach((t) => {
+      appState.completedTasks[t.id] = Boolean(t.defaultDone);
+    });
+    saveState();
   }
 }
 
@@ -115,6 +161,9 @@ function navigateTo(screenName, { silent = false } = {}) {
   appState.activeScreen = screenName;
   saveState();
 
+  if (screenName === "cockpit") renderCockpit();
+  if (screenName === "checklist") renderChecklistScreen();
+
   if (!silent) {
     triggerHaptic(12);
   }
@@ -137,13 +186,13 @@ function renderStatusResources() {
   if (waterPill) {
     waterPill.classList.remove("is-ok", "is-warn", "is-danger");
     if (r.water <= 6) waterPill.classList.add("is-danger");
-    else if (r.water <= 19) waterPill.classList.add("is-warn");
+    else if (r.water < 20) waterPill.classList.add("is-warn");
     else waterPill.classList.add("is-ok");
   }
 }
 
 // =========================================================
-// MODULE COCKPIT : ALERTE PRÉDICTIVE COUP DE CHALEUR
+// MODULE 01 : COCKPIT (ÉTAPE 2)
 // =========================================================
 function renderHeatstrokeCard() {
   const sim = window.NamibSim;
@@ -160,19 +209,16 @@ function renderHeatstrokeCard() {
   document.getElementById("risk-bar-fill").style.width = `${risk.score}%`;
   document.getElementById("risk-advice").textContent = risk.advice;
 
-  // Facteurs détectés
   const factorsEl = document.getElementById("risk-factors");
   factorsEl.innerHTML = risk.factors
     .map((f) => `<span class="factor-tag">${f}</span>`)
     .join("");
 
-  // Paramètres physiologiques
   document.getElementById("physio-hr").textContent = `${sim.physio.heartRate} bpm`;
   document.getElementById("physio-hydro").textContent = `${sim.physio.hydration}%`;
   document.getElementById("physio-temp").textContent = `${sim.physio.bodyTemp.toFixed(1)}°C`;
   document.getElementById("physio-pack").textContent = `${sim.physio.packWeight} kg`;
 
-  // Libellé du bouton de bascule scénario thermique
   const presetBtn = document.getElementById("btn-toggle-preset");
   if (presetBtn) {
     presetBtn.textContent =
@@ -180,9 +226,6 @@ function renderHeatstrokeCard() {
   }
 }
 
-// =========================================================
-// MODULE COCKPIT : MÉTÉO TEMPS RÉEL & 4 JOURS
-// =========================================================
 function renderWeatherSection() {
   const sim = window.NamibSim;
   const w = sim.weather;
@@ -194,14 +237,12 @@ function renderWeatherSection() {
   document.getElementById("w-humidity").textContent = `${w.humidity}%`;
   document.getElementById("w-wind").textContent = `${w.windSpeed} km/h`;
 
-  // Mise en évidence thermique sur les tuiles sol/air
   const groundTile = document.getElementById("w-ground").closest(".weather-tile");
   const airTile = document.getElementById("w-air").closest(".weather-tile");
   if (groundTile) groundTile.classList.toggle("is-hot", w.groundTemp >= 55);
   if (airTile) airTile.classList.toggle("is-hot", w.airTemp >= 40);
 
-  // Onglets Cumul 4j / Prévisions Raid 4j
-  document.querySelectorAll(".seg-btn").forEach((btn) => {
+  document.querySelectorAll("[data-weather-mode]").forEach((btn) => {
     const isActive = btn.dataset.weatherMode === appState.weatherMode;
     btn.classList.toggle("is-active", isActive);
     btn.setAttribute("aria-selected", String(isActive));
@@ -235,7 +276,6 @@ function renderWeatherSection() {
     )
     .join("");
 
-  // Brancher le clic sur chaque carte jour
   grid.querySelectorAll(".day-card").forEach((cardBtn) => {
     cardBtn.addEventListener("click", () => {
       appState.selectedDayIndex = Number(cardBtn.dataset.dayIndex);
@@ -245,7 +285,6 @@ function renderWeatherSection() {
     });
   });
 
-  // Détail du jour sélectionné
   const selected = list[appState.selectedDayIndex];
   const detailBox = document.getElementById("weather-day-detail");
   detailBox.innerHTML = `
@@ -258,9 +297,6 @@ function renderWeatherSection() {
   `;
 }
 
-// =========================================================
-// MODULE COCKPIT : RADAR TACTIQUE & GPS
-// =========================================================
 function formatCoord(val, posHemisphere, negHemisphere) {
   const dir = val >= 0 ? posHemisphere : negHemisphere;
   return `${Math.abs(val).toFixed(4)}° ${dir}`;
@@ -293,7 +329,6 @@ function drawRadar() {
   const ctx = canvas.getContext("2d");
   const sim = window.NamibSim;
 
-  // Lire les couleurs du thème actif (Mode Nuit ou Mode Soleil)
   const styles = getComputedStyle(document.documentElement);
   const bg = styles.getPropertyValue("--radar-bg").trim();
   const grid = styles.getPropertyValue("--radar-grid").trim();
@@ -315,12 +350,10 @@ function drawRadar() {
     y: cy + pt.y * radius
   });
 
-  // 1. Fond
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // 2. Cercles concentriques + axes cardinaux
   ctx.strokeStyle = grid;
   ctx.lineWidth = 1.2;
   [0.33, 0.66, 1].forEach((ratio) => {
@@ -336,7 +369,6 @@ function drawRadar() {
   ctx.lineTo(cx, cy + radius + 10);
   ctx.stroke();
 
-  // Points cardinaux
   ctx.fillStyle = textSecondary;
   ctx.font = "bold 11px system-ui, sans-serif";
   ctx.textAlign = "center";
@@ -345,7 +377,6 @@ function drawRadar() {
   ctx.fillText("O", cx - radius - 16, cy + 4);
   ctx.fillText("E", cx + radius + 16, cy + 4);
 
-  // 3. Balayage radar rotatif
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(cx, cy);
@@ -355,7 +386,6 @@ function drawRadar() {
   ctx.fill();
   ctx.restore();
 
-  // 4. Itinéraire du Raid (ligne en pointillés)
   ctx.save();
   ctx.strokeStyle = accent;
   ctx.lineWidth = 2;
@@ -369,7 +399,6 @@ function drawRadar() {
   ctx.stroke();
   ctx.restore();
 
-  // Balises d'itinéraire
   sim.gps.route.slice(1).forEach((wp) => {
     const p = toCanvas(wp);
     ctx.fillStyle = accent;
@@ -378,7 +407,6 @@ function drawRadar() {
     ctx.fill();
   });
 
-  // 5. Camp de base (carré/triangle vert)
   const campPt = toCanvas(sim.gps.camp);
   ctx.fillStyle = ok;
   ctx.beginPath();
@@ -390,7 +418,6 @@ function drawRadar() {
   ctx.font = "bold 10px system-ui, sans-serif";
   ctx.fillText("CAMP", campPt.x, campPt.y + 18);
 
-  // 6. Hélisurface (cercle rouge + H)
   const heliPt = toCanvas(sim.gps.helipad);
   ctx.strokeStyle = danger;
   ctx.lineWidth = 2.2;
@@ -401,16 +428,13 @@ function drawRadar() {
   ctx.font = "bold 11px system-ui, sans-serif";
   ctx.fillText("H", heliPt.x, heliPt.y + 4);
 
-  // 7. Position de l'explorateur + Robot QrX16 juste derrière
   const mePos = sim.getExplorerRadarPos();
   const mePt = toCanvas(mePos);
 
-  // QrX16 en suivi rapproché
   const botPt = { x: mePt.x - 14, y: mePt.y + 9 };
   ctx.fillStyle = accent;
   ctx.fillRect(botPt.x - 4, botPt.y - 4, 8, 8);
 
-  // Halo pulsant autour de l'explorateur
   const pulse = 7 + Math.sin(radarAngle * 3) * 3;
   ctx.strokeStyle = cyan;
   ctx.lineWidth = 2;
@@ -428,13 +452,9 @@ function animateRadar() {
   const sim = window.NamibSim;
   radarAngle = (radarAngle + 0.025) % (Math.PI * 2);
 
-  // Si simulation de marche active, faire progresser l'explorateur sur le tracé
   if (sim.gps.moving) {
     sim.gps.progress += 0.0018;
-    if (sim.gps.progress > 1) {
-      sim.gps.progress = 0;
-    }
-    // Mise à jour réaliste des coordonnées Namib si en mode simulé
+    if (sim.gps.progress > 1) sim.gps.progress = 0;
     if (sim.gps.mode === "sim") {
       sim.gps.lat = -24.7241 + sim.gps.progress * 0.019;
       sim.gps.lon = 15.3418 + sim.gps.progress * 0.024;
@@ -449,7 +469,6 @@ function animateRadar() {
   requestAnimationFrame(animateRadar);
 }
 
-// --- Demande de vraie position GPS navigateur ---
 function requestRealGps() {
   const sim = window.NamibSim;
 
@@ -484,6 +503,321 @@ function requestRealGps() {
   );
 }
 
+function renderCockpit() {
+  renderStatusResources();
+  renderHeatstrokeCard();
+  renderWeatherSection();
+  renderGpsTelemetry();
+}
+
+// =========================================================
+// MODULE 02 : CHECK-LIST CAMP & PAQUETAGE RAID (ÉTAPE 3)
+// =========================================================
+function getAllCampTasks() {
+  return [...window.NamibSim.campTasks, ...appState.customTasks];
+}
+
+function renderChecklistScreen() {
+  // Onglets Camp / Paquetage Raid
+  document.querySelectorAll("[data-checklist-tab]").forEach((btn) => {
+    const active = btn.dataset.checklistTab === appState.checklistTab;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  const campPanel = document.getElementById("checklist-panel-camp");
+  const raidPanel = document.getElementById("checklist-panel-raid");
+  if (campPanel) campPanel.hidden = appState.checklistTab !== "camp";
+  if (raidPanel) raidPanel.hidden = appState.checklistTab !== "raid";
+
+  renderCampProtocols();
+  renderRaidPackChecker();
+}
+
+function renderCampProtocols() {
+  ensureInitialTaskState();
+  const tasks = getAllCampTasks();
+  const total = tasks.length;
+  const doneCount = tasks.filter((t) => appState.completedTasks[t.id]).length;
+  const criticalRemaining = tasks.filter(
+    (t) => t.critical && !appState.completedTasks[t.id]
+  ).length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+  document.getElementById("camp-progress-title").textContent =
+    `${doneCount} / ${total} protocoles validés`;
+
+  const badgeEl = document.getElementById("camp-progress-badge");
+  badgeEl.textContent = pct === 100 ? "CONFORME 100%" : `${pct}%`;
+  badgeEl.classList.toggle("badge-ok", pct === 100);
+
+  const fillEl = document.getElementById("camp-progress-fill");
+  fillEl.style.width = `${pct}%`;
+  fillEl.classList.toggle("is-complete", pct === 100);
+
+  document.getElementById("camp-critical-stat").textContent =
+    criticalRemaining === 0
+      ? "Tous les protocoles critiques sont OK"
+      : `Critiques restants : ${criticalRemaining}`;
+
+  // Filtres actifs
+  document.querySelectorAll("[data-task-filter]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.taskFilter === appState.taskFilter);
+  });
+
+  const filtered = tasks.filter((t) => {
+    const done = Boolean(appState.completedTasks[t.id]);
+    if (appState.taskFilter === "todo") return !done;
+    if (appState.taskFilter === "repeat") return t.type === "repeat";
+    if (appState.taskFilter === "once") return t.type === "once";
+    return true;
+  });
+
+  const listEl = document.getElementById("camp-task-list");
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-state">Aucune tâche dans ce filtre — Camp à jour.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((t) => {
+      const done = Boolean(appState.completedTasks[t.id]);
+      const typeLabel = t.type === "repeat" ? "Répétitif" : "Ponctuel";
+      return `
+        <button
+          type="button"
+          class="task-item ${done ? "is-done" : ""} ${t.critical ? "is-critical" : ""}"
+          data-toggle-task="${escapeHtml(t.id)}"
+          aria-pressed="${done}"
+        >
+          <span class="task-check" aria-hidden="true">${done ? "✓" : ""}</span>
+          <span class="task-body">
+            <span class="task-title">${escapeHtml(t.title)}</span>
+            <span class="task-detail">${escapeHtml(t.detail)}</span>
+            <span class="task-tags">
+              <span class="tag-pill">${escapeHtml(t.category)}</span>
+              <span class="tag-pill">${typeLabel}</span>
+              <span class="tag-pill">${escapeHtml(t.schedule)}</span>
+              ${t.critical ? `<span class="tag-pill is-crit">Critique</span>` : ""}
+            </span>
+          </span>
+        </button>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-toggle-task]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.toggleTask;
+      const next = !appState.completedTasks[id];
+      appState.completedTasks[id] = next;
+      saveState();
+      triggerHaptic(next ? 18 : 10);
+      renderCampProtocols();
+
+      const allDone = getAllCampTasks().every((t) => appState.completedTasks[t.id]);
+      if (allDone) {
+        showToast("Cahier des charges camp validé à 100% !");
+      }
+    });
+  });
+}
+
+function renderRaidPackChecker() {
+  const sim = window.NamibSim;
+  const cfg = appState.raidConfig;
+
+  // Mise à jour des boutons de configuration
+  document.querySelectorAll("[data-raid-duration]").forEach((btn) => {
+    btn.classList.toggle("is-active", Number(btn.dataset.raidDuration) === Number(cfg.duration));
+  });
+  document.querySelectorAll("[data-raid-difficulty]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.raidDifficulty === cfg.difficulty);
+  });
+  document.querySelectorAll("[data-raid-support]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.raidSupport === cfg.support);
+  });
+
+  const report = sim.evaluateRaidPack(cfg, appState.gearOverrides);
+
+  // Synchronise le Cockpit (poids portage & barre statut eau)
+  renderStatusResources();
+  renderHeatstrokeCard();
+
+  document.getElementById("raid-weight-badge").textContent = `${report.totalKg} kg total`;
+
+  const verdictCard = document.getElementById("raid-verdict-card");
+  verdictCard.classList.remove("is-ok", "is-warn", "is-danger");
+  verdictCard.classList.add(`is-${report.level}`);
+
+  document.getElementById("raid-verdict-title").textContent = report.verdict;
+  document.getElementById("raid-verdict-badge").textContent = report.badge;
+  document.getElementById("raid-verdict-advice").textContent = report.advice;
+
+  document.getElementById("raid-stat-ok").textContent = `${report.okCount}/${report.items.length}`;
+  document.getElementById("raid-stat-ko").textContent = String(
+    report.dangerCount + report.warnCount
+  );
+  document.getElementById("raid-stat-water").textContent = `${report.requiredWaterL.toFixed(1)} L`;
+  document.getElementById("raid-stat-load").textContent =
+    cfg.support === "qrx16"
+      ? `${report.carriedKg} / ${report.robotKg} kg`
+      : `${report.carriedKg} kg dos`;
+
+  // Grouper les équipements par catégorie
+  const categories = ["Comm & Sécurité", "Vivres & Eau", "Matériel Technique"];
+  const listEl = document.getElementById("raid-gear-list");
+
+  listEl.innerHTML = categories
+    .map((cat) => {
+      const subset = report.items.filter((i) => i.category === cat);
+      if (!subset.length) return "";
+
+      const cardsHtml = subset
+        .map((item) => {
+          const badgeClass =
+            item.status === "ok"
+              ? "badge-ok"
+              : item.status === "warn"
+                ? "badge-warn"
+                : "badge-danger";
+          const badgeText =
+            item.status === "ok"
+              ? "OPÉRATIONNEL"
+              : item.status === "warn"
+                ? "CONNECTIQUE"
+                : "ANOMALIE";
+
+          const issuesHtml = item.issues.length
+            ? `<div class="gear-issue-list">${item.issues
+                .map((msg) => `<span class="gear-issue">⚠ ${escapeHtml(msg)}</span>`)
+                .join("")}</div>`
+            : "";
+
+          const fixBtnHtml = item.fixLabel
+            ? `<button
+                type="button"
+                class="btn-tactical btn-primary"
+                data-fix-gear="${escapeHtml(item.id)}"
+                data-fix-type="${escapeHtml(item.fixType)}"
+              >${escapeHtml(item.fixLabel)}</button>`
+            : "";
+
+          return `
+            <article class="gear-card is-${item.status}">
+              <div class="card-top">
+                <h3>${escapeHtml(item.name)}</h3>
+                <span class="badge ${badgeClass}">${badgeText}</span>
+              </div>
+              <p class="gear-meta">${escapeHtml(item.metaLine)}</p>
+              ${issuesHtml}
+              ${fixBtnHtml}
+            </article>
+          `;
+        })
+        .join("");
+
+      return `<div class="gear-group-title">${cat}</div>${cardsHtml}`;
+    })
+    .join("");
+
+  // Brancher les boutons de correction rapide
+  listEl.querySelectorAll("[data-fix-gear]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyGearFix(btn.dataset.fixGear, btn.dataset.fixType);
+    });
+  });
+}
+
+function applyGearFix(gearId, fixType) {
+  const sim = window.NamibSim;
+  const cfg = appState.raidConfig;
+  const current = appState.gearOverrides[gearId] || {};
+
+  if (fixType === "refill-water") {
+    const litersPerDay = cfg.difficulty === "extreme" ? 5.0 : 3.5;
+    sim.resources.water = Math.max(sim.resources.water, +(cfg.duration * litersPerDay).toFixed(1));
+    showToast(`Réserve d'eau complétée à ${sim.resources.water.toFixed(1)} L`);
+  } else if (fixType === "add-food") {
+    appState.gearOverrides[gearId] = { ...current, daysPacked: Number(cfg.duration) };
+    showToast(`Rations complétées pour ${cfg.duration} jour(s)`);
+  } else if (fixType === "pack-item") {
+    appState.gearOverrides[gearId] = { ...current, present: true };
+    showToast("Équipement détecté dans le paquetage (RFID OK)");
+  } else if (fixType === "charge-item") {
+    appState.gearOverrides[gearId] = { ...current, battery: 100 };
+    showToast("Batterie rechargée à 100%");
+  } else if (fixType === "fix-connector") {
+    appState.gearOverrides[gearId] = { ...current, connectorOk: true };
+    showToast("Connectique adaptée et vérifiée");
+  } else if (fixType === "fix-all") {
+    appState.gearOverrides[gearId] = { ...current, present: true, battery: 100, connectorOk: true };
+    showToast("Équipement remis en état opérationnel");
+  }
+
+  saveState();
+  triggerHaptic(18);
+  renderRaidPackChecker();
+}
+
+function fixAllGearAnomalies() {
+  const sim = window.NamibSim;
+  const cfg = appState.raidConfig;
+  const report = sim.evaluateRaidPack(cfg, appState.gearOverrides);
+
+  report.items.forEach((item) => {
+    if (item.kind === "water") {
+      sim.resources.water = Math.max(sim.resources.water, item.requiredWaterL);
+    } else if (item.kind === "food") {
+      appState.gearOverrides[item.id] = { daysPacked: Number(cfg.duration) };
+    } else {
+      appState.gearOverrides[item.id] = {
+        present: true,
+        battery: item.defaultBattery === null ? null : 100,
+        connectorOk: true
+      };
+    }
+  });
+
+  saveState();
+  triggerHaptic([20, 30, 20]);
+  renderRaidPackChecker();
+  showToast("Toutes les anomalies ont été corrigées — Paquetage GO !");
+}
+
+function runAutoScanSequence() {
+  const scanBtn = document.getElementById("btn-run-autoscan");
+  if (!scanBtn || scanBtn.disabled) return;
+
+  scanBtn.disabled = true;
+  scanBtn.classList.add("is-scanning");
+  scanBtn.textContent = "📡 Scan RFID, batteries & connectique...";
+  triggerHaptic([15, 40, 15]);
+
+  setTimeout(() => {
+    scanBtn.disabled = false;
+    scanBtn.classList.remove("is-scanning");
+    scanBtn.textContent = "⚡ Lancer Auto-Check RFID & Télémétrie";
+
+    const report = window.NamibSim.evaluateRaidPack(
+      appState.raidConfig,
+      appState.gearOverrides
+    );
+    renderRaidPackChecker();
+
+    if (report.level === "ok") {
+      triggerHaptic([20, 30, 20]);
+      showToast("Auto-Check terminé : Paquetage 100% opérationnel !");
+    } else {
+      triggerHaptic([50, 30, 50]);
+      showToast(
+        `Auto-Check : ${report.dangerCount + report.warnCount} anomalie(s) détectée(s)`,
+        "danger"
+      );
+    }
+  }, 850);
+}
+
 // --- Horloge de mission temps réel ---
 function updateMissionClock() {
   const clockEl = document.getElementById("mission-clock");
@@ -497,34 +831,22 @@ function updateMissionClock() {
   });
 }
 
-// --- Rendu global du Cockpit ---
-function renderCockpit() {
-  renderStatusResources();
-  renderHeatstrokeCard();
-  renderWeatherSection();
-  renderGpsTelemetry();
-}
-
 // --- Initialisation ---
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Appliquer l'état sauvegardé
+  ensureInitialTaskState();
   applyTheme(appState.theme);
   navigateTo(appState.activeScreen, { silent: true });
 
-  // 2. Navigation basse (4 onglets)
+  // 1. Navigation basse (4 onglets)
   document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      navigateTo(btn.dataset.target);
-    });
+    btn.addEventListener("click", () => navigateTo(btn.dataset.target));
   });
 
-  // 3. Bascule Mode Soleil / Mode Nuit
+  // 2. Bascule Mode Soleil / Mode Nuit
   const themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) {
-    themeBtn.addEventListener("click", toggleTheme);
-  }
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
-  // 4. Bouton SOS rapide
+  // 3. Bouton SOS rapide
   const sosBtn = document.getElementById("sos-quick-btn");
   if (sosBtn) {
     sosBtn.addEventListener("click", () => {
@@ -534,7 +856,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 5. Actions du module Coup de chaleur
+  // 4. Actions Cockpit (Étape 2)
   const drinkBtn = document.getElementById("btn-drink-water");
   if (drinkBtn) {
     drinkBtn.addEventListener("click", () => {
@@ -542,6 +864,7 @@ document.addEventListener("DOMContentLoaded", () => {
       triggerHaptic(15);
       if (ok) {
         renderCockpit();
+        renderRaidPackChecker();
         showToast("Hydratation +12% · Réserve eau mise à jour");
       } else {
         showToast("Réserve d'eau critique épuisée !", "danger");
@@ -565,8 +888,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 6. Onglets Météo (Cumul 4j / Prévisions Raid 4j)
-  document.querySelectorAll(".seg-btn").forEach((btn) => {
+  document.querySelectorAll("[data-weather-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
       appState.weatherMode = btn.dataset.weatherMode;
       appState.selectedDayIndex = appState.weatherMode === "history" ? 3 : 0;
@@ -576,11 +898,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 7. Contrôles Radar & GPS
   const gpsRealBtn = document.getElementById("btn-gps-real");
-  if (gpsRealBtn) {
-    gpsRealBtn.addEventListener("click", requestRealGps);
-  }
+  if (gpsRealBtn) gpsRealBtn.addEventListener("click", requestRealGps);
 
   const simMoveBtn = document.getElementById("btn-sim-move");
   if (simMoveBtn) {
@@ -596,8 +915,120 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 8. Premier rendu + horloge + boucle radar
+  // 5. Actions Check-list & Paquetage (Étape 3)
+  document.querySelectorAll("[data-checklist-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.checklistTab = btn.dataset.checklistTab;
+      saveState();
+      triggerHaptic(10);
+      renderChecklistScreen();
+    });
+  });
+
+  document.querySelectorAll("[data-task-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.taskFilter = btn.dataset.taskFilter;
+      saveState();
+      triggerHaptic(10);
+      renderCampProtocols();
+    });
+  });
+
+  const resetDailyBtn = document.getElementById("btn-reset-daily");
+  if (resetDailyBtn) {
+    resetDailyBtn.addEventListener("click", () => {
+      getAllCampTasks().forEach((t) => {
+        if (t.type === "repeat") {
+          appState.completedTasks[t.id] = false;
+        }
+      });
+      saveState();
+      triggerHaptic(15);
+      renderCampProtocols();
+      showToast("Routine quotidienne réinitialisée pour une nouvelle journée");
+    });
+  }
+
+  const addTaskForm = document.getElementById("form-add-task");
+  if (addTaskForm) {
+    addTaskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById("input-task-title");
+      const catSelect = document.getElementById("input-task-cat");
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const newTask = {
+        id: `custom-${Date.now()}`,
+        title,
+        detail: "Opération ponctuelle ajoutée par l'explorateur.",
+        category: catSelect.value,
+        type: "once",
+        schedule: "J42 · Ajout manuel",
+        critical: false
+      };
+
+      appState.customTasks.unshift(newTask);
+      appState.completedTasks[newTask.id] = false;
+      appState.taskFilter = "all";
+      saveState();
+
+      titleInput.value = "";
+      triggerHaptic(15);
+      renderCampProtocols();
+      showToast("Protocole ponctuel ajouté et sauvegardé");
+    });
+  }
+
+  // Configuration du Raid
+  document.querySelectorAll("[data-raid-duration]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.raidConfig.duration = Number(btn.dataset.raidDuration);
+      saveState();
+      triggerHaptic(10);
+      renderRaidPackChecker();
+    });
+  });
+
+  document.querySelectorAll("[data-raid-difficulty]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.raidConfig.difficulty = btn.dataset.raidDifficulty;
+      saveState();
+      triggerHaptic(10);
+      renderRaidPackChecker();
+    });
+  });
+
+  document.querySelectorAll("[data-raid-support]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.raidConfig.support = btn.dataset.raidSupport;
+      saveState();
+      triggerHaptic(10);
+      renderRaidPackChecker();
+    });
+  });
+
+  const autoScanBtn = document.getElementById("btn-run-autoscan");
+  if (autoScanBtn) autoScanBtn.addEventListener("click", runAutoScanSequence);
+
+  const fixAllBtn = document.getElementById("btn-fix-all-gear");
+  if (fixAllBtn) fixAllBtn.addEventListener("click", fixAllGearAnomalies);
+
+  const resetGearBtn = document.getElementById("btn-reset-gear");
+  if (resetGearBtn) {
+    resetGearBtn.addEventListener("click", () => {
+      appState.gearOverrides = {};
+      window.NamibSim.resources.water = 18.0;
+      saveState();
+      triggerHaptic(15);
+      renderRaidPackChecker();
+      showToast("Anomalies matériel réinitialisées pour test");
+    });
+  }
+
+  // 6. Premiers rendus + horloge + boucle radar
   renderCockpit();
+  renderChecklistScreen();
   updateMissionClock();
   setInterval(updateMissionClock, 1000);
   requestAnimationFrame(animateRadar);

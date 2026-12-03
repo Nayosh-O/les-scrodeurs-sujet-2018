@@ -1,6 +1,6 @@
 /* =========================================================
-   NAMIB-OS — Moteur de Simulation & Données Mission
-   Centralise météo (4 jours), physiologie, GPS et calcul de risque.
+   NAMIB-OS — Moteur de Simulation & Données Mission (Étape 3)
+   Centralise météo, physiologie, GPS, protocoles camp & paquetage raid.
    ========================================================= */
 
 window.NamibSim = {
@@ -8,7 +8,7 @@ window.NamibSim = {
   resources: {
     sat: "4/4",
     bat: 86,
-    water: 18.0, // Litres
+    water: 18.0, // Litres embarqués / disponibles pour sortie
     energy: 92
   },
 
@@ -125,20 +125,20 @@ window.NamibSim = {
 
   // Paramètres physiologiques de l'explorateur
   physio: {
-    heartRate: 118,   // BPM au repos/préparation
-    hydration: 56,    // % (sous 65% = déficit hydrique)
+    heartRate: 118,   // BPM
+    hydration: 56,    // %
     bodyTemp: 38.2,   // °C
-    packWeight: 70    // kg (sac de raid)
+    packWeight: 70    // kg (synchronisé avec la config Raid)
   },
 
-  // État GPS & Radar (coordonnées normalisées -1..1 autour du camp pour le radar)
+  // État GPS & Radar
   gps: {
     mode: "sim", // "sim" | "real"
     lat: -24.7241,
     lon: 15.3418,
     heading: 62,
     moving: false,
-    progress: 0.12, // 0 à 1 le long de l'itinéraire du raid
+    progress: 0.12,
     camp: { x: -0.35, y: 0.28, label: "CAMP" },
     helipad: { x: -0.58, y: -0.42, label: "HÉLI" },
     route: [
@@ -149,28 +149,394 @@ window.NamibSim = {
     ]
   },
 
+  // =========================================================
+  // ÉTAPE 3 : PROTOCOLES DU CAMP (Tâches répétitives & ponctuelles)
+  // =========================================================
+  campTasks: [
+    {
+      id: "task-health-am",
+      title: "Bilan médical & constantes vitales",
+      detail: "Pouls repos, tension, hydratation, poids et journal physiologique.",
+      category: "Santé",
+      type: "repeat", // "repeat" | "once"
+      schedule: "07h00 · Quotidien",
+      critical: true,
+      defaultDone: true
+    },
+    {
+      id: "task-solar",
+      title: "Entretien panneaux solaires",
+      detail: "Dépoussiérage complet des cellules et vérification tension de charge.",
+      category: "Énergie",
+      type: "repeat",
+      schedule: "08h30 · Quotidien",
+      critical: true,
+      defaultDone: true
+    },
+    {
+      id: "task-wind",
+      title: "Inspection éolienne & haubans",
+      detail: "Contrôle pales, vibrations roulements et tension des ancrages sable.",
+      category: "Énergie",
+      type: "repeat",
+      schedule: "10h00 · Quotidien",
+      critical: false,
+      defaultDone: false
+    },
+    {
+      id: "task-survival",
+      title: "Systèmes de survie & filtration eau",
+      detail: "Test unité de purification, étanchéité réserves et ventilation abri.",
+      category: "Survie",
+      type: "repeat",
+      schedule: "12h00 · Quotidien",
+      critical: true,
+      defaultDone: false
+    },
+    {
+      id: "task-robots",
+      title: "Maintenance flotte QrX16 & CH2019",
+      detail: "Nettoyage optiques/lidars, pression roues 4×4 et diagnostic batteries.",
+      category: "Robots",
+      type: "repeat",
+      schedule: "16h00 · Quotidien",
+      critical: true,
+      defaultDone: false
+    },
+    {
+      id: "task-camp-check",
+      title: "Contrôle périmètre & sas du camp",
+      detail: "Fermeture anti-intrusion, ombrières thermiques et dégagement hélisurface.",
+      category: "Camp",
+      type: "repeat",
+      schedule: "18h30 · Quotidien",
+      critical: false,
+      defaultDone: false
+    },
+    {
+      id: "task-science-soil",
+      title: "Protocole scientifique : carottage sable",
+      detail: "Prélèvement 3 échantillons zone Erg Nord + calibration sonde hygrométrie.",
+      category: "Science",
+      type: "once",
+      schedule: "J42 · Ponctuel",
+      critical: false,
+      defaultDone: false
+    },
+    {
+      id: "task-star-report",
+      title: "Validation cahier des charges Star Cmd",
+      detail: "Archivage données médicales et synchronisation avant départ raid.",
+      category: "Survie",
+      type: "once",
+      schedule: "Avant raid · Ponctuel",
+      critical: true,
+      defaultDone: false
+    }
+  ],
+
+  // =========================================================
+  // ÉTAPE 3 : CATALOGUE MATÉRIEL & AUTO-VÉRIFICATION RAID
+  // =========================================================
+  raidGearCatalog: [
+    {
+      id: "gear-satphone",
+      name: "Téléphone Satellite & Cockpit",
+      category: "Comm & Sécurité",
+      kind: "device",
+      defaultPresent: true,
+      defaultBattery: 94,
+      connectorLabel: "Port SAT étanche",
+      defaultConnectorOk: true,
+      baseWeightKg: 0.9
+    },
+    {
+      id: "gear-vhf",
+      name: "Radio VHF longue portée",
+      category: "Comm & Sécurité",
+      kind: "device",
+      defaultPresent: true,
+      defaultBattery: 48, // Anomalie initiale pour raid 2j/4j
+      connectorLabel: "Antenne BNC + Jack",
+      defaultConnectorOk: true,
+      baseWeightKg: 1.1
+    },
+    {
+      id: "gear-beacon",
+      name: "Balise détresse Cospas-Sarsat",
+      category: "Comm & Sécurité",
+      kind: "device",
+      defaultPresent: false, // Anomalie initiale : absente du sac
+      defaultBattery: 100,
+      connectorLabel: "Verrouillage sécurité",
+      defaultConnectorOk: true,
+      baseWeightKg: 0.4
+    },
+    {
+      id: "gear-firstaid",
+      name: "Trousse survie + sérum anti-venin",
+      category: "Comm & Sécurité",
+      kind: "kit",
+      defaultPresent: true,
+      defaultBattery: null,
+      connectorLabel: "Scellé isotherme",
+      defaultConnectorOk: true,
+      baseWeightKg: 2.2
+    },
+    {
+      id: "gear-water",
+      name: "Réserve d'eau potable",
+      category: "Vivres & Eau",
+      kind: "water",
+      connectorLabel: "Poches & valves étanches",
+      defaultConnectorOk: true
+    },
+    {
+      id: "gear-food",
+      name: "Rations lyophilisées & électrolytes",
+      category: "Vivres & Eau",
+      kind: "food",
+      defaultDaysPacked: 3, // Anomalie initiale sur un raid 4 jours
+      connectorLabel: "Sachets sous vide",
+      defaultConnectorOk: true
+    },
+    {
+      id: "gear-solar-pack",
+      name: "Kit solaire pliable & Powerbank",
+      category: "Matériel Technique",
+      kind: "device",
+      defaultPresent: true,
+      defaultBattery: 88,
+      connectorLabel: "Adaptateur USB-C / 12V",
+      defaultConnectorOk: false, // Anomalie initiale : connectique inadaptée
+      baseWeightKg: 3.4
+    },
+    {
+      id: "gear-science",
+      name: "Valise capteurs & prélèvements",
+      category: "Matériel Technique",
+      kind: "device",
+      defaultPresent: true,
+      defaultBattery: 92,
+      connectorLabel: "Sonde météo calibrée",
+      defaultConnectorOk: true,
+      baseWeightKg: 6.5
+    },
+    {
+      id: "gear-qrx16",
+      name: "Liaison & remorque Robot QrX16",
+      category: "Matériel Technique",
+      kind: "robot",
+      onlyWhenSupport: "qrx16",
+      defaultPresent: true,
+      defaultBattery: 91,
+      connectorLabel: "Lien radio 2.4 GHz + arrêt urgence",
+      defaultConnectorOk: true,
+      baseWeightKg: 0
+    }
+  ],
+
+  // Évalue automatiquement chaque équipement selon durée, difficulté et support
+  evaluateRaidPack(config, gearOverrides = {}) {
+    const duration = Number(config.duration) || 4;
+    const isExtreme = config.difficulty === "extreme";
+    const withRobot = config.support === "qrx16";
+
+    // Seuils calculés selon la durée et la difficulté
+    const minBatteryReq = duration >= 4 ? 85 : duration >= 2 ? 75 : 65;
+    const litersPerDay = isExtreme ? 5.0 : 3.5;
+    const requiredWaterL = +(duration * litersPerDay).toFixed(1);
+    const kcalPerDay = isExtreme ? 3600 : 2800;
+
+    let totalWeightKg = 14 + duration * (isExtreme ? 4.2 : 3.0); // Bivouac, abri, couchage, vêtements
+    const items = [];
+
+    this.raidGearCatalog.forEach((raw) => {
+      if (raw.onlyWhenSupport && raw.onlyWhenSupport !== config.support) {
+        return;
+      }
+
+      const ov = gearOverrides[raw.id] || {};
+      const issues = [];
+      let status = "ok";
+      let fixLabel = "";
+      let fixType = "";
+      let metaLine = "";
+
+      if (raw.kind === "water") {
+        const currentL = this.resources.water;
+        const present = currentL > 0;
+        const okQty = currentL >= requiredWaterL;
+        totalWeightKg += currentL * 1.05;
+
+        if (!okQty) {
+          const missing = +(requiredWaterL - currentL).toFixed(1);
+          issues.push(`Manque ${missing} L (${currentL.toFixed(1)} /${requiredWaterL.toFixed(1)} L)`);
+          status = "danger";
+          fixLabel = `💧 Compléter (+${missing} L)`; fixType = "refill-water"; } metaLine = `Embarqué : ${currentL.toFixed(1)} L · Requis (${duration}j) :${requiredWaterL.toFixed(1)} L`;
+
+        items.push({
+          ...raw,
+          present,
+          status,
+          issues,
+          metaLine,
+          fixLabel,
+          fixType,
+          requiredWaterL
+        });
+        return;
+      }
+
+      if (raw.kind === "food") {
+        const packedDays = ov.daysPacked !== undefined ? ov.daysPacked : raw.defaultDaysPacked;
+        const present = packedDays > 0;
+        const okQty = packedDays >= duration;
+        totalWeightKg += packedDays * (isExtreme ? 1.8 : 1.4);
+
+        if (!okQty) {
+          const diff = duration - packedDays;
+          issues.push(`Rations insuffisantes (${packedDays}j / ${duration}j)`); status = "danger"; fixLabel = `📦 Ajouter +${diff}j rations`;
+          fixType = "add-food";
+        }
+        metaLine = `${packedDays} jour(s) embarqué(s) · ${kcalPerDay} kcal/j requis`;
+
+        items.push({
+          ...raw,
+          present,
+          packedDays,
+          requiredDays: duration,
+          status,
+          issues,
+          metaLine,
+          fixLabel,
+          fixType
+        });
+        return;
+      }
+
+      // Équipement électronique, kit ou robot
+      const present = ov.present !== undefined ? ov.present : raw.defaultPresent;
+      const battery =
+        raw.defaultBattery === null
+          ? null
+          : ov.battery !== undefined
+            ? ov.battery
+            : raw.defaultBattery;
+      const connectorOk =
+        ov.connectorOk !== undefined ? ov.connectorOk : raw.defaultConnectorOk;
+
+      totalWeightKg += raw.baseWeightKg || 0;
+
+      if (!present) {
+        issues.push("Non détecté dans le paquetage (RFID)");
+        status = "danger";
+        fixLabel = "📦 Emballer dans le sac";
+        fixType = "pack-item";
+      } else {
+        if (battery !== null && battery < minBatteryReq) {
+          issues.push(`Batterie faible : ${battery}\% (min${minBatteryReq}%)`);
+          status = "danger";
+          fixLabel = "⚡ Charge rapide 100%";
+          fixType = "charge-item";
+        }
+        if (!connectorOk) {
+          issues.push(`Connectique : ${raw.connectorLabel} non conforme`);
+          status = status === "danger" ? "danger" : "warn";
+          if (!fixLabel) {
+            fixLabel = "🔌 Brancher adaptateur";
+            fixType = "fix-connector";
+          } else {
+            fixLabel = "🔧 Corriger charge & connectique";
+            fixType = "fix-all";
+          }
+        }
+      }
+
+      const parts = [present ? "RFID : Présent" : "RFID : Absent"];
+      if (battery !== null) parts.push(`Charge : ${battery}%`);
+      parts.push(connectorOk ? `Connectique : OK` : `Connectique : À vérifier`);
+      metaLine = parts.join(" · ");
+
+      items.push({
+        ...raw,
+        present,
+        battery,
+        minBatteryReq,
+        connectorOk,
+        status,
+        issues,
+        metaLine,
+        fixLabel,
+        fixType
+      });
+    });
+
+    const totalKg = Math.round(totalWeightKg);
+    // Met à jour le poids dans physio pour le Cockpit
+    this.physio.packWeight = withRobot ? Math.max(18, Math.round(totalKg * 0.35)) : totalKg;
+
+    const dangerCount = items.filter((i) => i.status === "danger").length;
+    const warnCount = items.filter((i) => i.status === "warn").length;
+    const okCount = items.filter((i) => i.status === "ok").length;
+
+    let level = "ok";
+    let badge = "PAQUETAGE PRÊT";
+    let verdict = "SORTIE VALIDÉE (GO)";
+    let advice = withRobot
+      ? `Tout le matériel est détecté et opérationnel pour ${duration} jour(s). Charge répartie avec QrX16 (${this.physio.packWeight} kg dos / ${totalKg - this.physio.packWeight} kg mule).`
+      : `Paquetage conforme pour ${duration} jour(s) à pied (${totalKg} kg). Vérifiez la fenêtre météo sur le Cockpit avant départ.`;
+
+    if (dangerCount > 0) {
+      level = "danger";
+      badge = `${dangerCount} ANOMALIE${dangerCount > 1 ? "S" : ""}`;
+      verdict = "DÉPART BLOQUÉ (NO-GO)";
+      advice =
+        "Éléments critiques manquants, déchargés ou insuffisants pour la durée de la sortie. Corrigez les alertes rouges ci-dessous.";
+    } else if (warnCount > 0) {
+      level = "warn";
+      badge = `${warnCount} POINT À VÉRIFIER`;
+      verdict = "VÉRIFICATION CONNECTIQUE";
+      advice =
+        "Le matériel est présent et chargé, mais une connectique doit être adaptée avant de quitter le camp.";
+    }
+
+    return {
+      items,
+      totalKg,
+      carriedKg: this.physio.packWeight,
+      robotKg: withRobot ? totalKg - this.physio.packWeight : 0,
+      requiredWaterL,
+      minBatteryReq,
+      okCount,
+      warnCount,
+      dangerCount,
+      level,
+      badge,
+      verdict,
+      advice
+    };
+  },
+
   // --- Moteur prédictif de coup de chaleur (0 à 100) ---
   computeHeatstrokeRisk() {
     const w = this.weather;
     const p = this.physio;
 
-    // 1. Score environnemental (max 55 pts)
     const airScore = Math.max(0, Math.min(24, (w.airTemp - 28) * 1.25));
     const groundScore = Math.max(0, Math.min(16, (w.groundTemp - 35) * 0.46));
     const dryScore = Math.max(0, Math.min(10, (25 - w.humidity) * 0.58));
     const windHeatScore = w.airTemp >= 40 ? Math.min(5, w.windSpeed * 0.15) : 0;
     const envTotal = airScore + groundScore + dryScore + windHeatScore;
 
-    // 2. Score physiologique & effort (max 45 pts)
     const hrScore = Math.max(0, Math.min(14, (p.heartRate - 75) * 0.32));
     const hydroScore = Math.max(0, Math.min(16, (85 - p.hydration) * 0.55));
     const tempScore = Math.max(0, Math.min(11, (p.bodyTemp - 37.0) * 9.0));
-    const packScore = p.packWeight >= 60 ? 4 : 2;
+    const packScore = p.packWeight >= 55 ? 5 : p.packWeight >= 30 ? 3 : 1;
     const physioTotal = hrScore + hydroScore + tempScore + packScore;
 
     const score = Math.round(Math.max(5, Math.min(99, envTotal + physioTotal)));
 
-    // Facteurs aggravants détectés
     const factors = [];
     if (w.groundTemp >= 60) factors.push(`Sol brûlant (+${w.groundTemp}°C)`);
     if (w.airTemp >= 42) factors.push(`Air critique (${w.airTemp}°C)`);
@@ -178,6 +544,7 @@ window.NamibSim = {
     if (p.hydration < 70) factors.push(`Hydratation basse (${p.hydration}%)`);
     if (p.bodyTemp >= 38.0) factors.push(`Temp. interne élevée (${p.bodyTemp.toFixed(1)}°C)`);
     if (p.heartRate >= 110) factors.push(`Pouls élevé (${p.heartRate} bpm)`);
+    if (p.packWeight >= 55) factors.push(`Portage lourd (${p.packWeight} kg)`);
 
     if (score >= 75) {
       return {
@@ -186,7 +553,7 @@ window.NamibSim = {
         badge: "RISQUE CRITIQUE",
         decision: "REPORTER LE DÉPART DU RAID",
         advice:
-          "Cumul thermique 4 jours critique et déficit hydrique. Risque élevé de coup de chaleur avec un sac de 70 kg. Rester à l'abri au camp et réévaluer à l'aube.",
+          `Cumul thermique 4 jours critique et déficit hydrique. Risque élevé de coup de chaleur avec un portage de ${p.packWeight} kg. Rester à l'abri au camp et réévaluer à l'aube.`,
         factors
       };
     }
@@ -214,7 +581,7 @@ window.NamibSim = {
     };
   },
 
-  // --- Bascule rapide de scénario thermique (test live) ---
+  // --- Bascule rapide de scénario thermique ---
   applyPreset(presetName) {
     this.preset = presetName;
 
@@ -229,12 +596,9 @@ window.NamibSim = {
         uvIndex: 3,
         summary: "Aube fraîche · Fenêtre de raid optimale"
       };
-      this.physio = {
-        heartRate: 78,
-        hydration: 86,
-        bodyTemp: 37.0,
-        packWeight: 70
-      };
+      this.physio.heartRate = 78;
+      this.physio.hydration = 86;
+      this.physio.bodyTemp = 37.0;
     } else {
       this.weather = {
         groundTemp: 70,
@@ -246,12 +610,9 @@ window.NamibSim = {
         uvIndex: 12,
         summary: "Canicule extrême · Bouffées d'air brûlant"
       };
-      this.physio = {
-        heartRate: 118,
-        hydration: 56,
-        bodyTemp: 38.2,
-        packWeight: 70
-      };
+      this.physio.heartRate = 118;
+      this.physio.hydration = 56;
+      this.physio.bodyTemp = 38.2;
     }
   },
 
