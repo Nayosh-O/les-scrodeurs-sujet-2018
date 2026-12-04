@@ -7,6 +7,10 @@
   <link rel="stylesheet" href="style.css" />
   <script src="simulation.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="starcommand.js" defer></script>
+  <script src="sensors.js" defer></script>
+  <script src="demo-simulator.js" defer></script>
+  <script src="polish.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -23,6 +27,39 @@
         </div>
 
         <div class="header-actions">
+          <!-- 👇 COLLE LES 2 NOUVEAUX BOUTONS ICI 👇 -->
+           <button
+            id="btn-open-demo"
+            class="action-pill action-demo"
+            type="button"
+            aria-label="Ouvrir le panneau Simulateur de crise (Mode Démo)"
+            title="Mode Démo · Simulateur de crise (Shift+D)"
+          >
+            <span aria-hidden="true">🎛️</span>
+            <span class="pill-text-hide-xs">Démo</span>
+          </button>
+           <button
+            id="btn-open-scanner"
+            class="action-pill"
+            type="button"
+            aria-label="Ouvrir le scanner caméra matériel et environnement"
+            title="Scanner caméra"
+          >
+            <span aria-hidden="true">📷</span>
+            <span class="pill-text-hide-xs">Scan</span>
+          </button>
+
+          <button
+            id="btn-voice-toggle"
+            class="action-pill is-voice-on"
+            type="button"
+            aria-pressed="true"
+            aria-label="Activer ou couper la lecture vocale des alertes critiques"
+            title="Synthèse vocale des alertes"
+          >
+            <span id="voice-icon" aria-hidden="true">🔊</span>
+            <span id="voice-label" class="pill-text-hide-xs">Voix</span>
+          </button>
           <button
             id="theme-toggle"
             class="action-pill"
@@ -67,6 +104,26 @@
 
     <!-- CONTENU PRINCIPAL (4 ÉCRANS) -->
     <main class="app-content" id="app-content">
+
+      <!-- BANDEAU D'ALERTE CRITIQUE GLOBAL (ÉTAPE 4 — VISIBLE PARTOUT) -->
+      <div id="global-alert-banner" class="global-alert-banner is-danger" role="alert" hidden>
+        <div class="global-alert-top">
+          <div>
+            <span class="global-alert-source" id="global-alert-source">CH2019 · ALERTE</span>
+            <strong class="global-alert-title" id="global-alert-title">ALERTE CRITIQUE</strong>
+          </div>
+          <span class="global-alert-pulse" aria-hidden="true">⚠</span>
+        </div>
+        <p class="global-alert-detail" id="global-alert-detail"></p>
+        <div class="global-alert-actions">
+          <button id="btn-alert-action" class="btn-tactical btn-primary" type="button">
+            🔊 Dissuasion CH2019
+          </button>
+          <button id="btn-alert-ack" class="btn-tactical" type="button">
+            ✓ Acquitter
+          </button>
+        </div>
+      </div>
 
       <!-- =====================================================
            ÉCRAN 1 : COCKPIT NUMÉRIQUE PORTABLE (ÉTAPE 2)
@@ -248,7 +305,6 @@
           </div>
         </article>
       </section>
-
       <!-- =====================================================
            ÉCRAN 2 : CHECK-LIST, PLANIFICATION & PAQUETAGE (ÉTAPE 3)
            ===================================================== -->
@@ -264,7 +320,6 @@
           <h2>Check-list & Suivi</h2>
         </div>
 
-        <!-- Sélecteur Sous-module : Protocoles Camp / Paquetage Raid -->
         <div class="segmented-control" role="tablist" aria-label="Mode de vérification">
           <button
             type="button"
@@ -288,7 +343,6 @@
 
         <!-- VUE 2A : PROTOCOLES DU CAMP -->
         <div id="checklist-panel-camp" class="subpanel">
-          <!-- Résumé progression & conformité cahier des charges -->
           <article class="card card-accent" id="camp-progress-card">
             <div class="card-top">
               <div>
@@ -310,7 +364,6 @@
             </div>
           </article>
 
-          <!-- Filtres rapides une main -->
           <div class="filter-strip" role="group" aria-label="Filtrer les tâches">
             <button type="button" class="filter-chip is-active" data-task-filter="all">Toutes</button>
             <button type="button" class="filter-chip" data-task-filter="todo">À faire</button>
@@ -318,10 +371,8 @@
             <button type="button" class="filter-chip" data-task-filter="once">Ponctuelles</button>
           </div>
 
-          <!-- Liste interactive des tâches -->
           <div class="task-list" id="camp-task-list"></div>
 
-          <!-- Ajout rapide d'une tâche ponctuelle -->
           <article class="card">
             <span class="mini-kicker">AJOUT RAPIDE · OPÉRATION PONCTUELLE</span>
             <form id="form-add-task" class="add-task-form">
@@ -352,7 +403,6 @@
 
         <!-- VUE 2B : VÉRIFICATEUR AUTOMATIQUE DE PAQUETAGE RAID -->
         <div id="checklist-panel-raid" class="subpanel" hidden>
-          <!-- Paramètres de sortie -->
           <article class="card">
             <div class="card-top">
               <div>
@@ -392,7 +442,6 @@
             </button>
           </article>
 
-          <!-- Verdict automatique GO / NO-GO -->
           <article class="card risk-card is-danger" id="raid-verdict-card" aria-live="polite">
             <div class="card-top">
               <div>
@@ -433,12 +482,12 @@
             </div>
           </article>
 
-          <!-- Liste détaillée des équipements contrôlés -->
           <div class="gear-list" id="raid-gear-list"></div>
         </div>
       </section>
-
-      <!-- ÉCRAN 3 : ROBOTS -->
+      <!-- =====================================================
+           ÉCRAN 3 : FLOTTE DE ROBOTS & ALERTES (ÉTAPE 4 COMPLÈTE)
+           ===================================================== -->
       <section
         id="screen-robots"
         class="screen"
@@ -447,32 +496,190 @@
         hidden
       >
         <div class="screen-header">
-          <span class="screen-kicker">MODULE 03 · INTEROPÉRABILITÉ</span>
+          <span class="screen-kicker">MODULE 03 · INTEROPÉRABILITÉ & SÉCURITÉ</span>
           <h2>Flotte de Robots</h2>
         </div>
 
+        <!-- PANNEAU ALERTES MULTI-SENSORIELLES (SON + VIBRATION) -->
         <article class="card card-accent">
           <div class="card-top">
-            <h3>QrX16 · Robot Mule 4×4</h3>
-            <span class="badge badge-pending">Étape 4</span>
+            <div>
+              <span class="mini-kicker">SYSTÈME D'ALERTES MULTI-SENSORIELLES</span>
+              <h3>Alertes Sonores & Vibratiles</h3>
+            </div>
+            <span class="badge" id="alert-engine-badge">ACTIF</span>
           </div>
-          <p class="card-desc">
-            Suivi automatisé, niveau de batterie et commande d'extraction d'urgence vers le camp ou l'hélisurface.
-          </p>
+
+          <div class="alert-controls-bar">
+            <button id="btn-toggle-sound" class="toggle-chip is-on" type="button" aria-pressed="true">
+              🔊 Son : ON
+            </button>
+            <button id="btn-toggle-vibrate" class="toggle-chip is-on" type="button" aria-pressed="true">
+              📳 Vibreur : ON
+            </button>
+            <button id="btn-test-alert" class="toggle-chip" type="button">
+              🔔 Test Signal
+            </button>
+          </div>
+
+          <div class="danger-sim-grid">
+            <button id="btn-sim-snake" class="btn-tactical btn-danger-outline" type="button">
+              🐍 Alerte Serpent (CH2019)
+            </button>
+            <button id="btn-sim-storm" class="btn-tactical btn-warn-outline" type="button">
+              ⛈️ Alerte Orage Imminent
+            </button>
+          </div>
         </article>
 
+        <!-- GRILLE DES 2 ROBOTS (1 COL MOBILE / 2 COLS PC) -->
+        <div class="robots-grid">
+
+          <!-- 1. QrX16 : ROBOT MULE 4×4 TROPICALISÉ -->
+          <article class="card robot-card" id="qrx16-card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">MULE 4×4 TROPICALISÉE · EXTRACTION</span>
+                <h3>QrX16 · Assistance Raid</h3>
+              </div>
+              <span class="badge badge-ok" id="qrx-mode-badge">SUIVI AUTO</span>
+            </div>
+
+            <div class="physio-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">BATTERIE</span>
+                <strong class="mini-stat-val" id="qrx-bat">91%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">DISTANCE</span>
+                <strong class="mini-stat-val" id="qrx-dist">3.2 m</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">CHARGE</span>
+                <strong class="mini-stat-val" id="qrx-load">45 kg</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">MOTEURS</span>
+                <strong class="mini-stat-val" id="qrx-temp">42°C</strong>
+              </div>
+            </div>
+
+            <!-- Modes de pilotage courant -->
+            <div class="choice-row">
+              <button type="button" class="choice-btn is-active" data-qrx-mode="follow">
+                🤖 Suivi Auto
+              </button>
+              <button type="button" class="choice-btn" data-qrx-mode="recall">
+                📍 Appeler
+              </button>
+              <button type="button" class="choice-btn" data-qrx-mode="hold">
+                ⏸ Stop
+              </button>
+            </div>
+
+            <!-- Progression d'extraction active -->
+            <div id="qrx-extract-box" class="extract-progress-box" hidden>
+              <div class="card-top">
+                <strong id="qrx-extract-label">Extraction en cours...</strong>
+                <span class="badge badge-danger" id="qrx-extract-eta">ETA 4 min</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill is-danger-fill" id="qrx-extract-fill" style="width: 0%;"></div>
+              </div>
+              <button id="btn-qrx-cancel" class="btn-tactical btn-full" type="button">
+                ⏹ Annuler l'extraction
+              </button>
+            </div>
+
+            <!-- Zone Urgence Vitale -->
+            <div class="extraction-zone">
+              <span class="config-label">URGENCE VITALE · EXTRACTION AUTONOME</span>
+              <p class="card-desc">
+                Montez sur QrX16 : le robot vous ramène automatiquement sans pilotage manuel.
+              </p>
+              <div class="quick-actions-row">
+                <button id="btn-qrx-camp" class="btn-tactical btn-danger-solid" type="button">
+                  ⛺ Extraction → Camp
+                </button>
+                <button id="btn-qrx-heli" class="btn-tactical btn-danger-solid" type="button">
+                  🚁 Extraction → Hélisurface
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2. CH2019 : SENTINELLE PÉRIMÉTRIQUE -->
+          <article class="card robot-card" id="ch2019-card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">SENTINELLE PÉRIMÉTRIQUE · CAMP</span>
+                <h3>CH2019 · Veille 360°</h3>
+              </div>
+              <span class="badge badge-ok" id="ch-status-badge">RONDE ACTIVE</span>
+            </div>
+
+            <!-- Radar périmétrique animé CH2019 -->
+            <div class="ch-radar-frame">
+              <canvas
+                id="ch2019-canvas"
+                width="300"
+                height="220"
+                aria-label="Radar de ronde périmétrique CH2019 autour du camp"
+              ></canvas>
+              <div class="radar-legend">
+                <span><i class="dot dot-camp"></i> Camp</span>
+                <span><i class="dot dot-me"></i> CH2019</span>
+                <span><i class="dot dot-heli"></i> Danger / Serpent</span>
+              </div>
+            </div>
+
+            <div class="physio-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">BATTERIE</span>
+                <strong class="mini-stat-val" id="ch-bat">84%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">SECTEUR</span>
+                <strong class="mini-stat-val" id="ch-sector">SE</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">RAYON</span>
+                <strong class="mini-stat-val">25 m</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">MENACE</span>
+                <strong class="mini-stat-val" id="ch-threat-val">Aucune</strong>
+              </div>
+            </div>
+
+            <div class="quick-actions-row">
+              <button id="btn-ch-patrol" class="btn-tactical" type="button">
+                ⏸ Pause ronde
+              </button>
+              <button id="btn-ch-deterrent" class="btn-tactical btn-primary" type="button">
+                🔊 Dissuasion IR
+              </button>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- JOURNAL HORODATÉ DES ÉVÉNEMENTS ROBOTS -->
         <article class="card">
           <div class="card-top">
-            <h3>CH2019 · Sentinelle Périmétrique</h3>
-            <span class="badge">Veille</span>
+            <div>
+              <span class="mini-kicker">TRAÇABILITÉ CAPTEURS · HORODATAGE</span>
+              <h3>Journal Flotte & Alertes</h3>
+            </div>
+            <span class="badge" id="alerts-log-count">2 entrées</span>
           </div>
-          <p class="card-desc">
-            Ronde autour du camp et alertes sonores + vibratiles (détection de serpent, orage imminent).
-          </p>
+          <div class="alert-log-list" id="robots-alert-log"></div>
         </article>
       </section>
 
-      <!-- ÉCRAN 4 : STAR COMMAND -->
+      <!-- =====================================================
+           ÉCRAN 4 : TÉLÉ-ASSISTANCE VIE & STAR COMMAND (ÉTAPE 5)
+           ===================================================== -->
       <section
         id="screen-starcommand"
         class="screen"
@@ -481,34 +688,178 @@
         hidden
       >
         <div class="screen-header">
-          <span class="screen-kicker">MODULE 04 · TÉLÉ-ASSISTANCE VIE</span>
+          <span class="screen-kicker">MODULE 04 · TÉLÉ-ASSISTANCE VIE & QG</span>
           <h2>Star Command</h2>
         </div>
 
-        <article class="card card-accent">
+        <!-- 1. ÉTAT DE LIAISON SATELLITE & POINT DE SITUATION QG (CAMILLE ROUSSEL) -->
+        <article class="card risk-card is-ok sc-col-wide" id="sc-link-card" aria-live="polite">
           <div class="card-top">
-            <h3>Vigilance & Détecteur « Homme mort »</h3>
-            <span class="badge badge-pending">Étape 5</span>
+            <div>
+              <span class="mini-kicker">LIAISON QG · CENTRE DE CONTRÔLE</span>
+              <h3 id="sc-link-title">Liaison Star Command Nominale</h3>
+            </div>
+            <span class="badge" id="sc-link-badge">CONNECTÉ · SAT 4/4</span>
           </div>
-          <p class="card-desc">
-            Surveillance automatique d'activité, rythme cardiaque, hydratation et déclenchement sans intervention humaine.
+
+          <p class="risk-advice" id="sc-link-sub">
+            Latence : 420 ms · Opératrice QG : Camille Roussel · Flux temps réel actif
           </p>
+
+          <div class="sc-link-controls">
+            <div class="choice-row">
+              <button type="button" class="choice-btn is-active" data-sc-link="online">🟢 Nominal</button>
+              <button type="button" class="choice-btn" data-sc-link="degraded">🟠 Dégradé</button>
+              <button type="button" class="choice-btn" data-sc-link="offline">🔴 Hors-ligne</button>
+            </div>
+          </div>
+
+          <!-- Demande de point de situation (Camille Roussel) -->
+          <div class="hq-checkin-row">
+            <span class="hq-meta" id="hq-checkin-last">Dernier point QG : Aucun check-in récent</span>
+            <button id="btn-hq-request-checkin" class="btn-tactical" type="button">
+              📡 Demander point de situation
+            </button>
+          </div>
+
+          <!-- Bandeau de réponse rapide 1-tap pour Marc Delaunay -->
+          <div id="hq-checkin-banner" class="hq-banner" hidden>
+            <p class="hq-banner-title">📢 STAR COMMAND (C. ROUSSEL) DEMANDE VOTRE STATUT :</p>
+            <div class="choice-row">
+              <button type="button" class="btn-tactical btn-ok" data-hq-reply="ok">✅ Tout va bien</button>
+              <button type="button" class="btn-tactical" data-hq-reply="fatigue">⚠ Fatigue</button>
+              <button type="button" class="btn-tactical btn-danger" data-hq-reply="help">🆘 Besoin aide</button>
+            </div>
+          </div>
         </article>
 
-        <article class="card">
+        <!-- 2. MONITORING TÉLÉ-ASSISTANCE VIE & VIGILANCE -->
+        <article class="card risk-card is-warn sc-col-half" id="sc-vital-card">
           <div class="card-top">
-            <h3>Journal de télémétrie QG</h3>
-            <span class="badge">Liaison SAT</span>
+            <div>
+              <span class="mini-kicker">BIOMÉTRIE & ACTIVITÉ · MARC DELAUNAY</span>
+              <h3>Vigilance en direct</h3>
+            </div>
+            <span class="badge" id="sc-vigilance-badge">FATIGUE DÉTECTÉE</span>
           </div>
-          <p class="card-desc">
-            Flux des paquets de données envoyés automatiquement au centre de contrôle central.
-          </p>
+
+          <div class="physio-grid" aria-label="Constantes de vigilance">
+            <div class="mini-stat">
+              <span class="mini-stat-label">POULS</span>
+              <strong class="mini-stat-val" id="sc-hr">118 bpm</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">HYDRAT.</span>
+              <strong class="mini-stat-val" id="sc-hydro">56%</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">ALLURE</span>
+              <strong class="mini-stat-val" id="sc-pace">4.2 km/h</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">RÉACTION</span>
+              <strong class="mini-stat-val" id="sc-react">315 ms</strong>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">ALLURE DÉTECTÉE : <strong id="sc-activity-label">Marche raid</strong></span>
+            <div class="choice-row choice-row-4">
+              <button type="button" class="choice-btn" data-sc-activity="rest">Repos</button>
+              <button type="button" class="choice-btn is-active" data-sc-activity="walk">Marche</button>
+              <button type="button" class="choice-btn" data-sc-activity="run">Course</button>
+              <button type="button" class="choice-btn" data-sc-activity="immobile">Immobile</button>
+            </div>
+          </div>
+
+          <button id="btn-reaction-test" class="btn-tactical btn-primary btn-full" type="button">
+            ⚡ Tester mon temps de réaction
+          </button>
+        </article>
+
+        <!-- 3. DÉTECTEUR "HOMME MORT" AUTOMATIQUE -->
+        <article class="card risk-card is-ok sc-col-half" id="deadman-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">SÉCURITÉ PASSIVE · ZÉRO INTERVENTION</span>
+              <h3>Détecteur « Homme mort »</h3>
+            </div>
+            <span class="badge" id="dm-state-badge">VEILLE ACTIVE</span>
+          </div>
+
+          <div class="dm-meter-row">
+            <div class="dm-timer-box">
+              <span class="mini-stat-label">AVANT VÉRIF.</span>
+              <strong id="dm-countdown">20 s</strong>
+            </div>
+            <div class="dm-bar-col">
+              <div class="progress-track">
+                <div class="progress-fill dm-fill" id="dm-progress-fill" style="width: 100%;"></div>
+              </div>
+              <p class="dm-meta" id="dm-last-input">Dernier signe de vie : il y a 0 s</p>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">DÉLAI D'INACTIVITÉ AVANT CONTRÔLE</span>
+            <div class="choice-row">
+              <button type="button" class="choice-btn is-active" data-dm-timeout="20">20 s (Démo)</button>
+              <button type="button" class="choice-btn" data-dm-timeout="60">60 s</button>
+              <button type="button" class="choice-btn" data-dm-timeout="300">5 min</button>
+            </div>
+          </div>
+
+          <div class="quick-actions-row">
+            <button id="btn-dm-toggle" class="btn-tactical" type="button">⏸ Mettre en pause</button>
+            <button id="btn-dm-imu" class="btn-tactical" type="button">📱 Activer capteur IMU</button>
+          </div>
+
+          <button id="btn-dm-simulate" class="btn-tactical btn-danger btn-full" type="button">
+            🚨 Simuler perte de conscience (test Homme mort)
+          </button>
+        </article>
+
+        <!-- 4. CONSOLE TÉLÉMÉTRIE QG & EXPORTS SCIENTIFIQUES -->
+        <article class="card sc-col-wide">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">HISTORIQUE HORODATÉ NON MODIFIABLE</span>
+              <h3>Flux de Télémétrie Star Command</h3>
+            </div>
+            <span class="badge" id="sc-total-packets">1 paquet</span>
+          </div>
+
+          <div class="sc-stream-bar">
+            <span class="sc-buffer-pill">Tampon hors-ligne : <strong id="sc-buffer-count">0 en attente</strong></span>
+            <div class="sc-stream-btns">
+              <button id="btn-sc-stream-toggle" class="link-btn" type="button">⏸ Pause flux 10s</button>
+              <button id="btn-sc-force-send" class="link-btn" type="button">⚡ Forcer envoi</button>
+            </div>
+          </div>
+
+          <!-- Filtres hiérarchisés par gravité -->
+          <div class="filter-strip" role="group" aria-label="Filtrer par gravité">
+            <button type="button" class="filter-chip is-active" data-sc-filter="all">Tous</button>
+            <button type="button" class="filter-chip" data-sc-filter="critical">Critique / SOS</button>
+            <button type="button" class="filter-chip" data-sc-filter="warn">Vigilance</button>
+            <button type="button" class="filter-chip" data-sc-filter="info">Info</button>
+          </div>
+
+          <!-- Exports QG (PDF) & Recherche (CSV / JSON) -->
+          <div class="export-row">
+            <button id="btn-export-pdf" class="btn-tactical" type="button">📄 Export PDF (QG)</button>
+            <button id="btn-export-csv" class="btn-tactical" type="button">📊 Export CSV</button>
+            <button id="btn-export-json" class="btn-tactical" type="button">🧬 Export JSON</button>
+          </div>
+
+          <!-- Flux des paquets -->
+          <div class="telemetry-feed" id="sc-telemetry-list" aria-live="polite"></div>
         </article>
       </section>
 
     </main>
 
-    <!-- NAVIGATION BASSE (ERGONOMIE UNE MAIN) -->
+    <!-- NAVIGATION BASSE (MOBILE) / BARRE LATÉRALE (PC) -->
     <nav class="bottom-nav" role="tablist" aria-label="Navigation principale">
       <button
         id="tab-cockpit"
@@ -553,6 +904,7 @@
         aria-controls="screen-robots"
         data-target="robots"
       >
+        <span id="robots-nav-badge" class="nav-alert-dot" hidden aria-label="Alerte robot active"></span>
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="4" y="7" width="16" height="11" rx="2"></rect>
           <path d="M12 7V3"></path>
@@ -583,6 +935,271 @@
         <span class="nav-label">Star Cmd</span>
       </button>
     </nav>
+
+    <!-- MODALE PLEIN ÉCRAN : VÉRIFICATION DE CONSCIENCE (HOMME MORT / SOS) -->
+    <div
+      id="deadman-modal"
+      class="deadman-overlay"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="dm-modal-title"
+      hidden
+    >
+      <div class="deadman-dialog">
+        <span class="dm-modal-kicker" id="dm-modal-kicker">DÉTECTEUR HOMME MORT · VÉRIFICATION</span>
+        <h2 id="dm-modal-title">MARC, ÊTES-VOUS CONSCIENT ?</h2>
+        <div class="dm-modal-clock" id="dm-modal-countdown">15 s</div>
+        <p class="dm-modal-desc" id="dm-modal-desc">
+          Inactivité anormale détectée. Sans validation avant zéro, l'alerte vitale Star Command et l'extraction QrX16 seront lancées automatiquement.
+        </p>
+        <button id="btn-dm-confirm-ok" class="btn-dm-safe" type="button">
+          ✅ JE SUIS OK (ANNULER)
+        </button>
+      </div>
+    </div>
+
+    <!-- MODALE SCANNER CAMÉRA & BRIEFING VOCAL (ÉTAPE 6) -->
+    <div
+      id="scanner-modal"
+      class="scanner-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="scanner-modal-title"
+      hidden
+    >
+      <div class="scanner-dialog">
+        <div class="scanner-header">
+          <div>
+            <span class="mini-kicker">MODULE 06 · CAPTEURS SMARTPHONE</span>
+            <h2 id="scanner-modal-title">Scanner Optique & Voix</h2>
+          </div>
+          <div class="scanner-head-actions">
+            <span class="badge is-warn" id="scanner-source-badge">INITIALISATION...</span>
+            <button
+              id="btn-close-scanner"
+              class="action-pill"
+              type="button"
+              aria-label="Fermer le scanner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Bascule Matériel / Environnement -->
+        <div class="choice-row">
+          <button type="button" class="choice-btn is-active" data-scan-mode="gear">
+            🔧 Scanner Matériel
+          </button>
+          <button type="button" class="choice-btn" data-scan-mode="env">
+            🏜️ Env. & Faune
+          </button>
+        </div>
+
+        <!-- Viseur Caméra réelle / Fallback Canvas simulé -->
+        <div class="scanner-viewport" id="scanner-viewport">
+          <video id="scanner-video" autoplay playsinline muted hidden></video>
+          <canvas id="scanner-sim-canvas" width="640" height="360" hidden></canvas>
+
+          <div class="scanner-hud" aria-hidden="true">
+            <span class="hud-corner tl"></span>
+            <span class="hud-corner tr"></span>
+            <span class="hud-corner bl"></span>
+            <span class="hud-corner br"></span>
+            <div class="scanner-laser"></div>
+            <span class="scanner-reticle-label" id="scanner-reticle-label">
+              MODE MATÉRIEL · RFID / DIAGNOSTIC
+            </span>
+          </div>
+        </div>
+
+        <p id="scanner-fallback-note" class="scanner-note" hidden></p>
+
+        <!-- Contrôles flux & cible de démonstration -->
+        <div class="scanner-controls-bar">
+          <select id="scanner-target-select" class="scanner-select" aria-label="Cible d'analyse">
+            <option value="auto">Détection automatique (cycle démo)</option>
+          </select>
+          <button id="btn-scanner-flip" class="btn-tactical" type="button" title="Changer de caméra">
+            🔄 Caméra
+          </button>
+          <button id="btn-scanner-toggle-feed" class="btn-tactical" type="button" title="Basculer réel / simulé">
+            🛰️ Réel / Simulé
+          </button>
+        </div>
+
+        <!-- Actions principales -->
+        <div class="quick-actions-row">
+          <button id="btn-run-scan" class="btn-tactical btn-primary" type="button">
+            🔍 Lancer l'analyse
+          </button>
+          <button id="btn-scanner-snapshot" class="btn-tactical" type="button">
+            📸 Capturer cliché
+          </button>
+        </div>
+
+        <!-- Résultat du dernier scan -->
+        <article id="scanner-result-card" class="card risk-card is-ok scanner-result" hidden>
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker" id="scan-res-code">RFID · --:--:--</span>
+              <h3 id="scan-res-name">Aucun scan</h3>
+            </div>
+            <span class="badge" id="scan-res-status">PRÊT</span>
+          </div>
+          <p class="scanner-res-meta" id="scan-res-meta"></p>
+          <p class="risk-advice" id="scan-res-advice"></p>
+          <button id="btn-scan-replay-voice" class="link-btn" type="button">
+            🗣️ Relire ce diagnostic à voix haute
+          </button>
+        </article>
+
+        <!-- Test synthèse vocale complet -->
+        <button id="btn-voice-briefing" class="btn-tactical btn-full" type="button">
+          🗣️ Lire le briefing vocal complet (constantes & météo)
+        </button>
+      </div>
+    </div>
+    <!-- BANDEAU D'ALERTE CRITIQUE UNIVERSEL (ÉTAPE 7) -->
+    <aside
+      id="crisis-banner"
+      class="crisis-banner is-danger"
+      role="alert"
+      aria-live="assertive"
+      hidden
+    >
+      <div class="crisis-banner-body">
+        <span class="crisis-banner-kicker" id="crisis-banner-kicker">ALERTE CRITIQUE</span>
+        <strong class="crisis-banner-title" id="crisis-banner-title">Incident détecté</strong>
+        <p class="crisis-banner-detail" id="crisis-banner-detail"></p>
+      </div>
+      <div class="crisis-banner-actions">
+        <button id="btn-crisis-banner-action" class="btn-tactical btn-primary" type="button" hidden>
+          Action
+        </button>
+        <button
+          id="btn-crisis-banner-close"
+          class="action-pill"
+          type="button"
+          aria-label="Fermer l'alerte"
+        >
+          ✕ Acquitter
+        </button>
+      </div>
+    </aside>
+
+    <!-- TIROIR SIMULATEUR DE CRISE / MODE DÉMO (ÉTAPE 7) -->
+    <div
+      id="demo-drawer"
+      class="demo-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="demo-drawer-title"
+      hidden
+    >
+      <div class="demo-panel">
+        <div class="demo-header">
+          <div>
+            <span class="mini-kicker">MODE DÉMO · PRÉSENTATION JURY (SHIFT+D)</span>
+            <h2 id="demo-drawer-title">Simulateur de Crise</h2>
+          </div>
+          <div class="demo-head-right">
+            <span class="badge badge-ok" id="demo-active-badge">PRÊT POUR DÉMO</span>
+            <button
+              id="btn-close-demo"
+              class="action-pill"
+              type="button"
+              aria-label="Fermer le simulateur"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div class="demo-options-bar">
+          <label class="demo-toggle">
+            <input type="checkbox" id="demo-opt-autonav" checked />
+            <span>Ouvrir l'écran concerné</span>
+          </label>
+          <label class="demo-toggle">
+            <input type="checkbox" id="demo-opt-sound" checked />
+            <span>Alarmes audio & voix</span>
+          </label>
+        </div>
+
+        <div class="demo-section-label">Scénarios critiques du sujet (1 clic)</div>
+
+        <div class="demo-scenario-grid">
+          <button type="button" class="demo-card is-danger" data-crisis-id="heatstroke">
+            <span class="demo-card-icon" aria-hidden="true">🔥</span>
+            <span class="demo-card-text">
+              <strong>Pic à +70 °C / Coup de chaleur</strong>
+              <small>Sol +70 °C, air 47 °C, hydrat. 42 % → Départ Raid interdit</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-danger" data-crisis-id="snake">
+            <span class="demo-card-icon" aria-hidden="true">🐍</span>
+            <span class="demo-card-text">
+              <strong>CH2019 détecte un serpent</strong>
+              <small>Alerte périmètre sas Nord + sirène, vibration & voix</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-warn" data-crisis-id="storm">
+            <span class="demo-card-icon" aria-hidden="true">⛈️</span>
+            <span class="demo-card-text">
+              <strong>Orage imminent (&lt; 15 min)</strong>
+              <small>Rafales 74 km/h, foudre & sécurisation du camp</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-danger" data-crisis-id="unconscious">
+            <span class="demo-card-icon" aria-hidden="true">🚨</span>
+            <span class="demo-card-text">
+              <strong>Perte de conscience (Homme mort)</strong>
+              <small>Pré-alerte 15 s → Escalade Star Command + QrX16</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-danger" data-crisis-id="sosInstant">
+            <span class="demo-card-icon" aria-hidden="true">🆘</span>
+            <span class="demo-card-text">
+              <strong>SOS immédiat + Extraction QrX16</strong>
+              <small>Bypass compte à rebours → Alerte QG & rappel mule</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-warn" data-crisis-id="gearFault">
+            <span class="demo-card-icon" aria-hidden="true">📦</span>
+            <span class="demo-card-text">
+              <strong>Paquetage Raid défaillant</strong>
+              <small>4 anomalies (eau, balise, VHF, solaire) → Blocage NO-GO</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-warn" data-crisis-id="satOutage">
+            <span class="demo-card-icon" aria-hidden="true">📡</span>
+            <span class="demo-card-text">
+              <strong>Coupure Satellite (Tampon QG)</strong>
+              <small>Liaison 0/4 → Mise en tampon locale + resynchronisation</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-ok" data-crisis-id="resetNominal">
+            <span class="demo-card-icon" aria-hidden="true">🌅</span>
+            <span class="demo-card-text">
+              <strong>Retour au calme (Aube 05h30)</strong>
+              <small>Lève toutes les alertes · Tout passe au vert (Nominal)</small>
+            </span>
+          </button>
+        </div>
+
+        <p class="demo-footer-note" id="demo-history-line">
+          Aucun scénario déclenché dans cette session.
+        </p>
+      </div>
+    </div>
 
     <!-- NOTIFICATION TOAST -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

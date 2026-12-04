@@ -1,25 +1,27 @@
 /* =========================================================
-   NAMIB-OS — Étape 3 : Navigation, Cockpit & Check-list / Raid
+   NAMIB-OS — Étape 4 : Cockpit, Check-list, Robots & Alertes
    ========================================================= */
 
 const STORAGE_KEY = "namib_os_state_v1";
 
 const DEFAULT_STATE = {
   activeScreen: "cockpit",
-  theme: "night", // "night" | "sun"
-  weatherMode: "history", // "history" | "forecast"
+  theme: "night",
+  weatherMode: "history",
   selectedDayIndex: 3,
-  // État Étape 3
-  checklistTab: "camp", // "camp" | "raid"
-  taskFilter: "all", // "all" | "todo" | "repeat" | "once"
-  completedTasks: null, // initialisé depuis NamibSim.campTasks si null
+  checklistTab: "camp",
+  taskFilter: "all",
+  completedTasks: null,
   customTasks: [],
   raidConfig: {
     duration: 4,
     difficulty: "extreme",
     support: "qrx16"
   },
-  gearOverrides: {}
+  gearOverrides: {},
+  // État Étape 4 : préférences alertes
+  soundEnabled: true,
+  vibrateEnabled: true
 };
 
 let appState = loadState();
@@ -79,8 +81,83 @@ function ensureInitialTaskState() {
   }
 }
 
+// =========================================================
+// MOTEUR AUDIO (WEB AUDIO API) & VIBRATEUR (ÉTAPE 4)
+// =========================================================
+const NamibAudio = {
+  ctx: null,
+
+  getCtx() {
+    if (!appState.soundEnabled) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) this.ctx = new AudioCtx();
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+
+  tone(freq, startOffset, duration, type = "sine", volume = 0.18) {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  },
+
+  // Serpent CH2019 : bips aigus saccadés à haute urgence
+  playSnakeAlert() {
+    this.tone(1280, 0.0, 0.12, "square", 0.14);
+    this.tone(1680, 0.15, 0.12, "square", 0.14);
+    this.tone(1280, 0.34, 0.12, "square", 0.14);
+    this.tone(1680, 0.49, 0.22, "square", 0.16);
+  },
+
+  // Orage imminent : 3 tonalités graves descendantes
+  playStormAlert() {
+    this.tone(540, 0.0, 0.22, "sawtooth", 0.13);
+    this.tone(420, 0.26, 0.22, "sawtooth", 0.13);
+    this.tone(300, 0.52, 0.38, "sawtooth", 0.15);
+  },
+
+  // Extraction urgence / SOS : sirène modulée
+  playExtractionSiren() {
+    this.tone(880, 0.0, 0.2, "triangle", 0.2);
+    this.tone(660, 0.22, 0.2, "triangle", 0.2);
+    this.tone(880, 0.44, 0.28, "triangle", 0.22);
+  },
+
+  // Impulsion dissuasive CH2019
+  playDeterrentPulse() {
+    this.tone(1950, 0.0, 0.08, "sawtooth", 0.1);
+    this.tone(2400, 0.1, 0.14, "sawtooth", 0.1);
+  },
+
+  // Bip de confirmation
+  playConfirm() {
+    this.tone(680, 0.0, 0.09, "sine", 0.14);
+    this.tone(920, 0.11, 0.14, "sine", 0.14);
+  }
+};
+
 // --- Feedback tactile & visuel ---
 function triggerHaptic(pattern = 15) {
+  if (!appState.vibrateEnabled) return;
   if ("vibrate" in navigator) {
     navigator.vibrate(pattern);
   }
@@ -102,7 +179,62 @@ function showToast(message, variant = "default") {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toast.classList.remove("is-visible");
-  }, 2600);
+  }, 2800);
+}
+
+function renderGlobalAlertBanner() {
+  const alert = window.NamibSim.robots.activeAlert;
+  const banner = document.getElementById("global-alert-banner");
+  const navDot = document.getElementById("robots-nav-badge");
+  if (!banner) return;
+
+  if (navDot) {
+    navDot.hidden = !alert;
+  }
+
+  if (!alert) {
+    banner.hidden = true;
+    return;
+  }
+
+  banner.hidden = false;
+  banner.classList.remove("is-danger", "is-warn");
+  banner.classList.add(alert.level === "warn" ? "is-warn" : "is-danger");
+
+  document.getElementById("global-alert-source").textContent = `${alert.source} · ALERTE ACTIVE`;
+  document.getElementById("global-alert-title").textContent = alert.title;
+  document.getElementById("global-alert-detail").textContent = alert.detail;
+
+  const actionBtn = document.getElementById("btn-alert-action");
+  if (actionBtn) {
+    if (alert.type === "snake") {
+      actionBtn.textContent = "🔊 Dissuasion CH2019";
+    } else if (alert.type === "storm") {
+      actionBtn.textContent = "⛺ Repli → Camp";
+    } else {
+      actionBtn.textContent = "🤖 Voir QrX16";
+    }
+  }
+}
+
+function triggerCriticalAlert(type) {
+  const alert = window.NamibSim.triggerThreat(type);
+
+  if (type === "snake") {
+    NamibAudio.playSnakeAlert();
+    triggerHaptic([140, 70, 140, 70, 260]);
+  } else if (type === "storm") {
+    NamibAudio.playStormAlert();
+    triggerHaptic([280, 110, 280]);
+  } else {
+    NamibAudio.playExtractionSiren();
+    triggerHaptic([180, 90, 180, 90, 400]);
+  }
+
+  renderGlobalAlertBanner();
+  renderRobotsScreen();
+  renderCockpit();
+  showToast(alert.title, alert.level === "danger" ? "danger" : "default");
 }
 
 // --- Gestion du Thème (Mode Nuit / Mode Soleil) ---
@@ -154,22 +286,18 @@ function navigateTo(screenName, { silent = false } = {}) {
   });
 
   const contentArea = document.getElementById("app-content");
-  if (contentArea) {
-    contentArea.scrollTop = 0;
-  }
+  if (contentArea) contentArea.scrollTop = 0;
 
   appState.activeScreen = screenName;
   saveState();
 
   if (screenName === "cockpit") renderCockpit();
   if (screenName === "checklist") renderChecklistScreen();
+  if (screenName === "robots") renderRobotsScreen();
 
-  if (!silent) {
-    triggerHaptic(12);
-  }
+  if (!silent) triggerHaptic(12);
 }
 
-// --- Barre de statut : ressources synchronisées ---
 function renderStatusResources() {
   const r = window.NamibSim.resources;
   const satEl = document.getElementById("stat-sat");
@@ -190,7 +318,6 @@ function renderStatusResources() {
     else waterPill.classList.add("is-ok");
   }
 }
-
 // =========================================================
 // MODULE 01 : COCKPIT (ÉTAPE 2)
 // =========================================================
@@ -210,9 +337,7 @@ function renderHeatstrokeCard() {
   document.getElementById("risk-advice").textContent = risk.advice;
 
   const factorsEl = document.getElementById("risk-factors");
-  factorsEl.innerHTML = risk.factors
-    .map((f) => `<span class="factor-tag">${f}</span>`)
-    .join("");
+  factorsEl.innerHTML = risk.factors.map((f) => `<span class="factor-tag">${f}</span>`).join("");
 
   document.getElementById("physio-hr").textContent = `${sim.physio.heartRate} bpm`;
   document.getElementById("physio-hydro").textContent = `${sim.physio.hydration}%`;
@@ -248,14 +373,8 @@ function renderWeatherSection() {
     btn.setAttribute("aria-selected", String(isActive));
   });
 
-  const list =
-    appState.weatherMode === "history"
-      ? sim.weatherHistory4d
-      : sim.weatherForecast4d;
-
-  if (appState.selectedDayIndex >= list.length) {
-    appState.selectedDayIndex = 0;
-  }
+  const list = appState.weatherMode === "history" ? sim.weatherHistory4d : sim.weatherForecast4d;
+  if (appState.selectedDayIndex >= list.length) appState.selectedDayIndex = 0;
 
   const grid = document.getElementById("weather-days-grid");
   grid.innerHTML = list
@@ -323,38 +442,65 @@ function renderGpsTelemetry() {
   }
 }
 
+let cachedRadarTheme = null;
+let cachedRadarPalette = null;
+let lastGpsDomSync = 0;
+
+function getRadarPalette() {
+  const currentTheme = document.documentElement.getAttribute("data-theme") || "night";
+  if (cachedRadarPalette && cachedRadarTheme === currentTheme) {
+    return cachedRadarPalette;
+  }
+  const styles = getComputedStyle(document.documentElement);
+  cachedRadarTheme = currentTheme;
+  cachedRadarPalette = {
+    bg: styles.getPropertyValue("--radar-bg").trim() || "#071018",
+    grid: styles.getPropertyValue("--radar-grid").trim() || "rgba(56,189,248,0.22)",
+    sweep: styles.getPropertyValue("--radar-sweep").trim() || "rgba(56,189,248,0.18)",
+    textSecondary: styles.getPropertyValue("--text-secondary").trim() || "#94a3b8",
+    cyan: styles.getPropertyValue("--cyan").trim() || "#38bdf8",
+    ok: styles.getPropertyValue("--ok").trim() || "#22c55e",
+    danger: styles.getPropertyValue("--danger").trim() || "#ef4444",
+    accent: styles.getPropertyValue("--accent").trim() || "#f59e0b"
+  };
+  return cachedRadarPalette;
+}
+
 function drawRadar() {
   const canvas = document.getElementById("radar-canvas");
   if (!canvas) return;
+
+  // Mise à l'échelle HiDPI (Retina) sans déformer les proportions
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const logicalW = 340;
+  const logicalH = 270;
+  const targetW = Math.round(logicalW * dpr);
+  const targetH = Math.round(logicalH * dpr);
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+
   const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
   const sim = window.NamibSim;
-
-  const styles = getComputedStyle(document.documentElement);
-  const bg = styles.getPropertyValue("--radar-bg").trim();
-  const grid = styles.getPropertyValue("--radar-grid").trim();
-  const sweep = styles.getPropertyValue("--radar-sweep").trim();
-  const textSecondary = styles.getPropertyValue("--text-secondary").trim();
-  const cyan = styles.getPropertyValue("--cyan").trim();
-  const ok = styles.getPropertyValue("--ok").trim();
-  const danger = styles.getPropertyValue("--danger").trim();
-  const accent = styles.getPropertyValue("--accent").trim();
-
-  const w = canvas.width;
-  const h = canvas.height;
-  const cx = w / 2;
-  const cy = h / 2;
-  const radius = Math.min(w, h) * 0.42;
+  const p = getRadarPalette();
+  const cx = logicalW / 2;
+  const cy = logicalH / 2;
+  const radius = Math.min(logicalW, logicalH) * 0.42;
 
   const toCanvas = (pt) => ({
     x: cx + pt.x * radius,
     y: cy + pt.y * radius
   });
 
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
+  ctx.clearRect(0, 0, logicalW, logicalH);
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, logicalW, logicalH);
 
-  ctx.strokeStyle = grid;
+  ctx.strokeStyle = p.grid;
   ctx.lineWidth = 1.2;
   [0.33, 0.66, 1].forEach((ratio) => {
     ctx.beginPath();
@@ -369,7 +515,7 @@ function drawRadar() {
   ctx.lineTo(cx, cy + radius + 10);
   ctx.stroke();
 
-  ctx.fillStyle = textSecondary;
+  ctx.fillStyle = p.textSecondary;
   ctx.font = "bold 11px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("N", cx, cy - radius - 12);
@@ -377,38 +523,41 @@ function drawRadar() {
   ctx.fillText("O", cx - radius - 16, cy + 4);
   ctx.fillText("E", cx + radius + 16, cy + 4);
 
+  // Balayage radar
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(cx, cy);
   ctx.arc(cx, cy, radius, radarAngle, radarAngle + 0.55);
   ctx.closePath();
-  ctx.fillStyle = sweep;
+  ctx.fillStyle = p.sweep;
   ctx.fill();
   ctx.restore();
 
+  // Itinéraire du raid
   ctx.save();
-  ctx.strokeStyle = accent;
+  ctx.strokeStyle = p.accent;
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 5]);
   ctx.beginPath();
   sim.gps.route.forEach((wp, idx) => {
-    const p = toCanvas(wp);
-    if (idx === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
+    const pt = toCanvas(wp);
+    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
   });
   ctx.stroke();
   ctx.restore();
 
   sim.gps.route.slice(1).forEach((wp) => {
-    const p = toCanvas(wp);
-    ctx.fillStyle = accent;
+    const pt = toCanvas(wp);
+    ctx.fillStyle = p.accent;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
   });
 
+  // Camp
   const campPt = toCanvas(sim.gps.camp);
-  ctx.fillStyle = ok;
+  ctx.fillStyle = p.ok;
   ctx.beginPath();
   ctx.moveTo(campPt.x, campPt.y - 8);
   ctx.lineTo(campPt.x + 8, campPt.y + 6);
@@ -418,52 +567,58 @@ function drawRadar() {
   ctx.font = "bold 10px system-ui, sans-serif";
   ctx.fillText("CAMP", campPt.x, campPt.y + 18);
 
+  // Hélisurface
   const heliPt = toCanvas(sim.gps.helipad);
-  ctx.strokeStyle = danger;
+  ctx.strokeStyle = p.danger;
   ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.arc(heliPt.x, heliPt.y, 9, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = danger;
+  ctx.fillStyle = p.danger;
   ctx.font = "bold 11px system-ui, sans-serif";
   ctx.fillText("H", heliPt.x, heliPt.y + 4);
 
-  const mePos = sim.getExplorerRadarPos();
-  const mePt = toCanvas(mePos);
-
-  const botPt = { x: mePt.x - 14, y: mePt.y + 9 };
-  ctx.fillStyle = accent;
-  ctx.fillRect(botPt.x - 4, botPt.y - 4, 8, 8);
+  // Explorateur + QrX16
+  const mePt = toCanvas(sim.getExplorerRadarPos());
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(mePt.x - 18, mePt.y + 5, 8, 8);
 
   const pulse = 7 + Math.sin(radarAngle * 3) * 3;
-  ctx.strokeStyle = cyan;
+  ctx.strokeStyle = p.cyan;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(mePt.x, mePt.y, pulse, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = cyan;
+  ctx.fillStyle = p.cyan;
   ctx.beginPath();
   ctx.arc(mePt.x, mePt.y, 5, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function animateRadar() {
-  const sim = window.NamibSim;
-  radarAngle = (radarAngle + 0.025) % (Math.PI * 2);
+function animateRadar(timestamp = 0) {
+  if (!document.hidden && window.NamibSim) {
+    const sim = window.NamibSim;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    radarAngle = (radarAngle + (reducedMotion ? 0.006 : 0.025)) % (Math.PI * 2);
 
-  if (sim.gps.moving) {
-    sim.gps.progress += 0.0018;
-    if (sim.gps.progress > 1) sim.gps.progress = 0;
-    if (sim.gps.mode === "sim") {
-      sim.gps.lat = -24.7241 + sim.gps.progress * 0.019;
-      sim.gps.lon = 15.3418 + sim.gps.progress * 0.024;
+    if (sim.gps.moving) {
+      sim.gps.progress += 0.0018;
+      if (sim.gps.progress > 1) sim.gps.progress = 0;
+      if (sim.gps.mode === "sim") {
+        sim.gps.lat = -24.7241 + sim.gps.progress * 0.019;
+        sim.gps.lon = 15.3418 + sim.gps.progress * 0.024;
+      }
+      // Mise à jour DOM plafonnée à 4 fois/seconde (au lieu de 60)
+      if (timestamp - lastGpsDomSync > 250) {
+        lastGpsDomSync = timestamp;
+        renderGpsTelemetry();
+      }
     }
-    renderGpsTelemetry();
-  }
 
-  if (appState.activeScreen === "cockpit") {
-    drawRadar();
+    if (appState.activeScreen === "cockpit") {
+      drawRadar();
+    }
   }
 
   requestAnimationFrame(animateRadar);
@@ -471,7 +626,6 @@ function animateRadar() {
 
 function requestRealGps() {
   const sim = window.NamibSim;
-
   if (sim.gps.mode === "real") {
     sim.gps.mode = "sim";
     sim.gps.lat = -24.7241;
@@ -518,7 +672,6 @@ function getAllCampTasks() {
 }
 
 function renderChecklistScreen() {
-  // Onglets Camp / Paquetage Raid
   document.querySelectorAll("[data-checklist-tab]").forEach((btn) => {
     const active = btn.dataset.checklistTab === appState.checklistTab;
     btn.classList.toggle("is-active", active);
@@ -539,13 +692,10 @@ function renderCampProtocols() {
   const tasks = getAllCampTasks();
   const total = tasks.length;
   const doneCount = tasks.filter((t) => appState.completedTasks[t.id]).length;
-  const criticalRemaining = tasks.filter(
-    (t) => t.critical && !appState.completedTasks[t.id]
-  ).length;
+  const criticalRemaining = tasks.filter((t) => t.critical && !appState.completedTasks[t.id]).length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
-  document.getElementById("camp-progress-title").textContent =
-    `${doneCount} / ${total} protocoles validés`;
+  document.getElementById("camp-progress-title").textContent = `${doneCount} / ${total} protocoles validés`;
 
   const badgeEl = document.getElementById("camp-progress-badge");
   badgeEl.textContent = pct === 100 ? "CONFORME 100%" : `${pct}%`;
@@ -556,11 +706,8 @@ function renderCampProtocols() {
   fillEl.classList.toggle("is-complete", pct === 100);
 
   document.getElementById("camp-critical-stat").textContent =
-    criticalRemaining === 0
-      ? "Tous les protocoles critiques sont OK"
-      : `Critiques restants : ${criticalRemaining}`;
+    criticalRemaining === 0 ? "Tous les protocoles critiques sont OK" : `Critiques restants : ${criticalRemaining}`;
 
-  // Filtres actifs
   document.querySelectorAll("[data-task-filter]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.taskFilter === appState.taskFilter);
   });
@@ -615,8 +762,8 @@ function renderCampProtocols() {
       triggerHaptic(next ? 18 : 10);
       renderCampProtocols();
 
-      const allDone = getAllCampTasks().every((t) => appState.completedTasks[t.id]);
-      if (allDone) {
+      if (getAllCampTasks().every((t) => appState.completedTasks[t.id])) {
+        NamibAudio.playConfirm();
         showToast("Cahier des charges camp validé à 100% !");
       }
     });
@@ -627,7 +774,6 @@ function renderRaidPackChecker() {
   const sim = window.NamibSim;
   const cfg = appState.raidConfig;
 
-  // Mise à jour des boutons de configuration
   document.querySelectorAll("[data-raid-duration]").forEach((btn) => {
     btn.classList.toggle("is-active", Number(btn.dataset.raidDuration) === Number(cfg.duration));
   });
@@ -640,7 +786,6 @@ function renderRaidPackChecker() {
 
   const report = sim.evaluateRaidPack(cfg, appState.gearOverrides);
 
-  // Synchronise le Cockpit (poids portage & barre statut eau)
   renderStatusResources();
   renderHeatstrokeCard();
 
@@ -655,16 +800,11 @@ function renderRaidPackChecker() {
   document.getElementById("raid-verdict-advice").textContent = report.advice;
 
   document.getElementById("raid-stat-ok").textContent = `${report.okCount}/${report.items.length}`;
-  document.getElementById("raid-stat-ko").textContent = String(
-    report.dangerCount + report.warnCount
-  );
+  document.getElementById("raid-stat-ko").textContent = String(report.dangerCount + report.warnCount);
   document.getElementById("raid-stat-water").textContent = `${report.requiredWaterL.toFixed(1)} L`;
   document.getElementById("raid-stat-load").textContent =
-    cfg.support === "qrx16"
-      ? `${report.carriedKg} / ${report.robotKg} kg`
-      : `${report.carriedKg} kg dos`;
+    cfg.support === "qrx16" ? `${report.carriedKg} / ${report.robotKg} kg` : `${report.carriedKg} kg dos`;
 
-  // Grouper les équipements par catégorie
   const categories = ["Comm & Sécurité", "Vivres & Eau", "Matériel Technique"];
   const listEl = document.getElementById("raid-gear-list");
 
@@ -676,17 +816,9 @@ function renderRaidPackChecker() {
       const cardsHtml = subset
         .map((item) => {
           const badgeClass =
-            item.status === "ok"
-              ? "badge-ok"
-              : item.status === "warn"
-                ? "badge-warn"
-                : "badge-danger";
+            item.status === "ok" ? "badge-ok" : item.status === "warn" ? "badge-warn" : "badge-danger";
           const badgeText =
-            item.status === "ok"
-              ? "OPÉRATIONNEL"
-              : item.status === "warn"
-                ? "CONNECTIQUE"
-                : "ANOMALIE";
+            item.status === "ok" ? "OPÉRATIONNEL" : item.status === "warn" ? "CONNECTIQUE" : "ANOMALIE";
 
           const issuesHtml = item.issues.length
             ? `<div class="gear-issue-list">${item.issues
@@ -721,7 +853,6 @@ function renderRaidPackChecker() {
     })
     .join("");
 
-  // Brancher les boutons de correction rapide
   listEl.querySelectorAll("[data-fix-gear]").forEach((btn) => {
     btn.addEventListener("click", () => {
       applyGearFix(btn.dataset.fixGear, btn.dataset.fixType);
@@ -746,6 +877,7 @@ function applyGearFix(gearId, fixType) {
     showToast("Équipement détecté dans le paquetage (RFID OK)");
   } else if (fixType === "charge-item") {
     appState.gearOverrides[gearId] = { ...current, battery: 100 };
+    if (gearId === "gear-qrx16") sim.robots.qrx16.battery = 100;
     showToast("Batterie rechargée à 100%");
   } else if (fixType === "fix-connector") {
     appState.gearOverrides[gearId] = { ...current, connectorOk: true };
@@ -758,6 +890,7 @@ function applyGearFix(gearId, fixType) {
   saveState();
   triggerHaptic(18);
   renderRaidPackChecker();
+  renderRobotsScreen();
 }
 
 function fixAllGearAnomalies() {
@@ -778,10 +911,13 @@ function fixAllGearAnomalies() {
       };
     }
   });
+  sim.robots.qrx16.battery = 100;
 
   saveState();
+  NamibAudio.playConfirm();
   triggerHaptic([20, 30, 20]);
   renderRaidPackChecker();
+  renderRobotsScreen();
   showToast("Toutes les anomalies ont été corrigées — Paquetage GO !");
 }
 
@@ -799,64 +935,354 @@ function runAutoScanSequence() {
     scanBtn.classList.remove("is-scanning");
     scanBtn.textContent = "⚡ Lancer Auto-Check RFID & Télémétrie";
 
-    const report = window.NamibSim.evaluateRaidPack(
-      appState.raidConfig,
-      appState.gearOverrides
-    );
+    const report = window.NamibSim.evaluateRaidPack(appState.raidConfig, appState.gearOverrides);
     renderRaidPackChecker();
 
     if (report.level === "ok") {
+      NamibAudio.playConfirm();
       triggerHaptic([20, 30, 20]);
       showToast("Auto-Check terminé : Paquetage 100% opérationnel !");
     } else {
+      NamibAudio.playStormAlert();
       triggerHaptic([50, 30, 50]);
-      showToast(
-        `Auto-Check : ${report.dangerCount + report.warnCount} anomalie(s) détectée(s)`,
-        "danger"
-      );
+      showToast(`Auto-Check : ${report.dangerCount + report.warnCount} anomalie(s) détectée(s)`, "danger");
     }
   }, 850);
 }
+// =========================================================
+// MODULE 03 : FLOTTE ROBOTS QrX16 & CH2019 (ÉTAPE 4)
+// =========================================================
+function renderAlertControls() {
+  const soundBtn = document.getElementById("btn-toggle-sound");
+  const vibBtn = document.getElementById("btn-toggle-vibrate");
+  const engineBadge = document.getElementById("alert-engine-badge");
 
-// --- Horloge de mission temps réel ---
+  if (soundBtn) {
+    soundBtn.classList.toggle("is-on", appState.soundEnabled);
+    soundBtn.setAttribute("aria-pressed", String(appState.soundEnabled));
+    soundBtn.textContent = appState.soundEnabled ? "🔊 Son : ON" : "🔇 Son : OFF";
+  }
+
+  if (vibBtn) {
+    vibBtn.classList.toggle("is-on", appState.vibrateEnabled);
+    vibBtn.setAttribute("aria-pressed", String(appState.vibrateEnabled));
+    vibBtn.textContent = appState.vibrateEnabled ? "📳 Vibreur : ON" : "📴 Vibreur : OFF";
+  }
+
+  if (engineBadge) {
+    const active = appState.soundEnabled || appState.vibrateEnabled;
+    engineBadge.textContent = active ? "ACTIF" : "SILENCIEUX";
+  }
+}
+
+function renderQrx16Card() {
+  const qrx = window.NamibSim.robots.qrx16;
+  const card = document.getElementById("qrx16-card");
+  if (!card) return;
+
+  const isExtracting = qrx.mode === "extract-camp" || qrx.mode === "extract-heli";
+  card.classList.toggle("is-alert-state", isExtracting);
+
+  const badge = document.getElementById("qrx-mode-badge");
+  const modeLabels = {
+    follow: ["SUIVI AUTO", "badge-ok"],
+    recall: ["RAPPEL EN COURS", "badge-warn"],
+    hold: ["STOP / VEILLE", ""],
+    "extract-camp": ["EXTRACTION CAMP", "badge-danger"],
+    "extract-heli": ["EXTRACTION HÉLI", "badge-danger"]
+  };
+  const [label, cls] = modeLabels[qrx.mode] || ["ACTIF", "badge-ok"];
+  badge.textContent = label;
+  badge.className = `badge ${cls}`.trim();
+
+  document.getElementById("qrx-bat").textContent = `${Math.round(qrx.battery)}%`;
+  document.getElementById("qrx-dist").textContent = isExtracting ? "À BORD" : `${qrx.distanceM} m`;
+  document.getElementById("qrx-load").textContent = `${qrx.loadKg} kg`;
+  document.getElementById("qrx-temp").textContent = `${qrx.motorTemp}°C`;
+
+  document.querySelectorAll("[data-qrx-mode]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.qrxMode === qrx.mode);
+  });
+
+  const extractBox = document.getElementById("qrx-extract-box");
+  if (extractBox) {
+    extractBox.hidden = !isExtracting;
+    if (isExtracting) {
+      const destName = qrx.mode === "extract-camp" ? "Camp de base" : "Hélisurface";
+      document.getElementById("qrx-extract-label").textContent = `Route autonome → ${destName}`;
+      document.getElementById("qrx-extract-eta").textContent = `ETA ${qrx.etaMin} min`;
+      document.getElementById("qrx-extract-fill").style.width = `${Math.round(qrx.extractProgress * 100)}%`;
+    }
+  }
+}
+
+function renderCh2019Card() {
+  const ch = window.NamibSim.robots.ch2019;
+  const card = document.getElementById("ch2019-card");
+  if (!card) return;
+
+  const hasDanger = ch.status === "snake" || ch.status === "storm";
+  card.classList.toggle("is-alert-state", hasDanger);
+
+  const badge = document.getElementById("ch-status-badge");
+  const statusMap = {
+    veille: ["RONDE ACTIVE", "badge-ok"],
+    pause: ["EN PAUSE", ""],
+    snake: ["ALERTE SERPENT", "badge-danger"],
+    storm: ["ALERTE ORAGE", "badge-warn"],
+    deterrent: ["DISSUASION", "badge-warn"]
+  };
+  const [label, cls] = statusMap[ch.status] || ["VEILLE", "badge-ok"];
+  badge.textContent = label;
+  badge.className = `badge ${cls}`.trim();
+
+  document.getElementById("ch-bat").textContent = `${ch.battery}%`;
+  document.getElementById("ch-sector").textContent = ch.sector;
+  document.getElementById("ch-threat-val").textContent = ch.threat
+    ? ch.threat.type === "snake"
+      ? `Serpent (${ch.threat.distM} m)`
+      : `Orage (${ch.threat.sector})`
+    : "Aucune";
+
+  const patrolBtn = document.getElementById("btn-ch-patrol");
+  if (patrolBtn) {
+    patrolBtn.textContent = ch.patrolling ? "⏸ Pause ronde" : "▶ Reprendre ronde";
+  }
+}
+
+function renderAlertsLog() {
+  const log = window.NamibSim.robots.alertsLog;
+  const countEl = document.getElementById("alerts-log-count");
+  const listEl = document.getElementById("robots-alert-log");
+  if (!listEl) return;
+
+  if (countEl) {
+    countEl.textContent = `${log.length} entrée${log.length > 1 ? "s" : ""}`;
+  }
+
+  listEl.innerHTML = log
+    .map(
+      (entry) => `
+      <div class="alert-log-item is-${escapeHtml(entry.level)}">
+        <span class="alert-log-meta">${escapeHtml(entry.time)} · ${escapeHtml(entry.source)}</span>
+        <strong class="alert-log-title">${escapeHtml(entry.title)}</strong>
+        <span class="alert-log-detail">${escapeHtml(entry.detail)}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function drawCh2019Radar() {
+  const canvas = document.getElementById("ch2019-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const ch = window.NamibSim.robots.ch2019;
+
+  const styles = getComputedStyle(document.documentElement);
+  const bg = styles.getPropertyValue("--radar-bg").trim() || "#090d12";
+  const grid = styles.getPropertyValue("--radar-grid").trim() || "#263241";
+  const cyan = styles.getPropertyValue("--cyan").trim();
+  const ok = styles.getPropertyValue("--ok").trim();
+  const warn = styles.getPropertyValue("--warn").trim();
+  const danger = styles.getPropertyValue("--danger").trim();
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = Math.min(w, h) * 0.4;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Cercles de portée (10 m, 25 m)
+  ctx.strokeStyle = grid;
+  ctx.lineWidth = 1.2;
+  [0.45, 0.85, 1.0].forEach((ratio) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * ratio, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Onde dissuasion active
+  if (ch.status === "deterrent") {
+    const waveR = r * (0.25 + ((Date.now() % 600) / 600) * 0.75);
+    ctx.strokeStyle = warn;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, waveR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Camp central
+  ctx.fillStyle = ok;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 8);
+  ctx.lineTo(cx + 8, cy + 6);
+  ctx.lineTo(cx - 8, cy + 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Position CH2019 sur le cercle de ronde
+  const bx = cx + Math.cos(ch.angle) * (r * 0.78);
+  const by = cy + Math.sin(ch.angle) * (r * 0.78);
+
+  // Cône capteur infrarouge
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.arc(bx, by, 34, ch.angle - 0.5, ch.angle + 0.5);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(56, 189, 248, 0.2)";
+  ctx.fill();
+  ctx.restore();
+
+  // Point CH2019
+  ctx.fillStyle = cyan;
+  ctx.beginPath();
+  ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Menace détectée (serpent ou front orageux)
+  if (ch.threat) {
+    const tx = cx + Math.cos(ch.threat.angle) * (r * ch.threat.distNorm);
+    const ty = cy + Math.sin(ch.threat.angle) * (r * ch.threat.distNorm);
+    const pulse = 7 + Math.sin(radarAngle * 6) * 4;
+    const color = ch.threat.type === "snake" ? danger : warn;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(tx, ty, pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function renderRobotsScreen() {
+  renderAlertControls();
+  renderQrx16Card();
+  renderCh2019Card();
+  renderAlertsLog();
+  renderGlobalAlertBanner();
+}
+
+// =========================================================
+// BOUCLE D'ANIMATION UNIFIÉE (RADAR + ROBOTS)
+// =========================================================
+function animateLoop() {
+  const sim = window.NamibSim;
+  radarAngle = (radarAngle + 0.025) % (Math.PI * 2);
+
+  if (sim.gps.moving) {
+    sim.gps.extractPos = null;
+    sim.gps.progress += 0.0018;
+    if (sim.gps.progress > 1) sim.gps.progress = 0;
+    if (sim.gps.mode === "sim") {
+      sim.gps.lat = -24.7241 + sim.gps.progress * 0.019;
+      sim.gps.lon = 15.3418 + sim.gps.progress * 0.024;
+    }
+    renderGpsTelemetry();
+  }
+
+  const { extractionFinished } = sim.stepRobots();
+  if (extractionFinished) {
+    NamibAudio.playConfirm();
+    triggerHaptic([30, 50, 30]);
+    if (sim.robots.activeAlert && sim.robots.activeAlert.type === "emergency") {
+      sim.robots.activeAlert = null;
+    }
+    renderRobotsScreen();
+    renderGpsTelemetry();
+    showToast(`QrX16 arrivé à destination : ${extractionFinished}`);
+  } else if (
+    sim.robots.qrx16.mode === "extract-camp" ||
+    sim.robots.qrx16.mode === "extract-heli"
+  ) {
+    if (appState.activeScreen === "robots") renderQrx16Card();
+    if (appState.activeScreen === "cockpit") renderGpsTelemetry();
+  }
+
+  if (appState.activeScreen === "cockpit") {
+    drawRadar();
+  } else if (appState.activeScreen === "robots") {
+    drawCh2019Radar();
+    const sectorEl = document.getElementById("ch-sector");
+    if (sectorEl) sectorEl.textContent = sim.robots.ch2019.sector;
+  }
+
+  requestAnimationFrame(animateLoop);
+}
+
+// --- Horloge de mission ---
 function updateMissionClock() {
   const clockEl = document.getElementById("mission-clock");
   if (!clockEl) return;
-
-  const now = new Date();
-  clockEl.textContent = now.toLocaleTimeString("fr-FR", {
+  clockEl.textContent = new Date().toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit"
   });
 }
 
-// --- Initialisation ---
+// --- Initialisation globale ---
 document.addEventListener("DOMContentLoaded", () => {
   ensureInitialTaskState();
   applyTheme(appState.theme);
   navigateTo(appState.activeScreen, { silent: true });
 
-  // 1. Navigation basse (4 onglets)
+  // 1. Navigation basse / latérale
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => navigateTo(btn.dataset.target));
   });
 
-  // 2. Bascule Mode Soleil / Mode Nuit
+  // 2. Thème Nuit / Soleil
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
-  // 3. Bouton SOS rapide
-  const sosBtn = document.getElementById("sos-quick-btn");
-  if (sosBtn) {
-    sosBtn.addEventListener("click", () => {
-      triggerHaptic([60, 40, 60]);
-      navigateTo("starcommand", { silent: true });
-      showToast("Canal SOS prêt — Activation complète aux étapes 4 et 5", "danger");
+  // 3. Actions du bandeau d'alerte global
+  const alertActionBtn = document.getElementById("btn-alert-action");
+  if (alertActionBtn) {
+    alertActionBtn.addEventListener("click", () => {
+      const active = window.NamibSim.robots.activeAlert;
+      if (!active) return;
+
+      if (active.type === "snake") {
+        NamibAudio.playDeterrentPulse();
+        triggerHaptic([35, 30, 35]);
+        window.NamibSim.activateCh2019Deterrent();
+        renderRobotsScreen();
+        showToast("CH2019 : dissuasion émise — serpent éloigné");
+      } else if (active.type === "storm") {
+        window.NamibSim.setQrxMode("extract-camp");
+        window.NamibSim.clearActiveAlert();
+        NamibAudio.playExtractionSiren();
+        navigateTo("robots", { silent: true });
+        renderRobotsScreen();
+        showToast("Repli automatique vers le Camp engagé !");
+      } else {
+        navigateTo("robots", { silent: true });
+      }
     });
   }
 
-  // 4. Actions Cockpit (Étape 2)
+  const alertAckBtn = document.getElementById("btn-alert-ack");
+  if (alertAckBtn) {
+    alertAckBtn.addEventListener("click", () => {
+      window.NamibSim.clearActiveAlert();
+      triggerHaptic(15);
+      renderRobotsScreen();
+      showToast("Alerte acquittée et archivée au journal");
+    });
+  }
+
+  // 5. Actions Cockpit (Étape 2)
   const drinkBtn = document.getElementById("btn-drink-water");
   if (drinkBtn) {
     drinkBtn.addEventListener("click", () => {
@@ -915,7 +1341,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 5. Actions Check-list & Paquetage (Étape 3)
+  // 6. Actions Check-list & Paquetage (Étape 3)
   document.querySelectorAll("[data-checklist-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       appState.checklistTab = btn.dataset.checklistTab;
@@ -938,14 +1364,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (resetDailyBtn) {
     resetDailyBtn.addEventListener("click", () => {
       getAllCampTasks().forEach((t) => {
-        if (t.type === "repeat") {
-          appState.completedTasks[t.id] = false;
-        }
+        if (t.type === "repeat") appState.completedTasks[t.id] = false;
       });
       saveState();
       triggerHaptic(15);
       renderCampProtocols();
-      showToast("Routine quotidienne réinitialisée pour une nouvelle journée");
+      showToast("Routine quotidienne réinitialisée");
     });
   }
 
@@ -980,13 +1404,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Configuration du Raid
   document.querySelectorAll("[data-raid-duration]").forEach((btn) => {
     btn.addEventListener("click", () => {
       appState.raidConfig.duration = Number(btn.dataset.raidDuration);
       saveState();
       triggerHaptic(10);
       renderRaidPackChecker();
+      renderRobotsScreen();
     });
   });
 
@@ -996,6 +1420,7 @@ document.addEventListener("DOMContentLoaded", () => {
       saveState();
       triggerHaptic(10);
       renderRaidPackChecker();
+      renderRobotsScreen();
     });
   });
 
@@ -1005,6 +1430,7 @@ document.addEventListener("DOMContentLoaded", () => {
       saveState();
       triggerHaptic(10);
       renderRaidPackChecker();
+      renderRobotsScreen();
     });
   });
 
@@ -1026,10 +1452,113 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 6. Premiers rendus + horloge + boucle radar
+  // 7. Actions Robots & Alertes (Étape 4)
+  const toggleSoundBtn = document.getElementById("btn-toggle-sound");
+  if (toggleSoundBtn) {
+    toggleSoundBtn.addEventListener("click", () => {
+      appState.soundEnabled = !appState.soundEnabled;
+      saveState();
+      renderAlertControls();
+      if (appState.soundEnabled) NamibAudio.playConfirm();
+      showToast(appState.soundEnabled ? "Alertes sonores activées" : "Mode muet activé");
+    });
+  }
+
+  const toggleVibBtn = document.getElementById("btn-toggle-vibrate");
+  if (toggleVibBtn) {
+    toggleVibBtn.addEventListener("click", () => {
+      appState.vibrateEnabled = !appState.vibrateEnabled;
+      saveState();
+      renderAlertControls();
+      if (appState.vibrateEnabled) triggerHaptic([30, 40, 30]);
+      showToast(appState.vibrateEnabled ? "Alertes vibratiles activées" : "Vibreur désactivé");
+    });
+  }
+
+  const testAlertBtn = document.getElementById("btn-test-alert");
+  if (testAlertBtn) {
+    testAlertBtn.addEventListener("click", () => {
+      NamibAudio.playConfirm();
+      triggerHaptic([40, 30, 40]);
+      showToast("Signal sonore & vibratile testé");
+    });
+  }
+
+  const simSnakeBtn = document.getElementById("btn-sim-snake");
+  if (simSnakeBtn) simSnakeBtn.addEventListener("click", () => triggerCriticalAlert("snake"));
+
+  const simStormBtn = document.getElementById("btn-sim-storm");
+  if (simStormBtn) simStormBtn.addEventListener("click", () => triggerCriticalAlert("storm"));
+
+  document.querySelectorAll("[data-qrx-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      window.NamibSim.setQrxMode(btn.dataset.qrxMode);
+      NamibAudio.playConfirm();
+      triggerHaptic(15);
+      renderRobotsScreen();
+    });
+  });
+
+  const qrxCampBtn = document.getElementById("btn-qrx-camp");
+  if (qrxCampBtn) {
+    qrxCampBtn.addEventListener("click", () => {
+      window.NamibSim.setQrxMode("extract-camp");
+      NamibAudio.playExtractionSiren();
+      triggerHaptic([140, 70, 220]);
+      renderRobotsScreen();
+      showToast("Extraction autonome QrX16 → Camp engagée !", "danger");
+    });
+  }
+
+  const qrxHeliBtn = document.getElementById("btn-qrx-heli");
+  if (qrxHeliBtn) {
+    qrxHeliBtn.addEventListener("click", () => {
+      window.NamibSim.setQrxMode("extract-heli");
+      NamibAudio.playExtractionSiren();
+      triggerHaptic([140, 70, 220]);
+      renderRobotsScreen();
+      showToast("Extraction autonome QrX16 → Hélisurface engagée !", "danger");
+    });
+  }
+
+  const qrxCancelBtn = document.getElementById("btn-qrx-cancel");
+  if (qrxCancelBtn) {
+    qrxCancelBtn.addEventListener("click", () => {
+      window.NamibSim.setQrxMode("hold");
+      triggerHaptic(20);
+      renderRobotsScreen();
+      showToast("Extraction annulée — QrX16 en arrêt sécurité");
+    });
+  }
+
+  const chPatrolBtn = document.getElementById("btn-ch-patrol");
+  if (chPatrolBtn) {
+    chPatrolBtn.addEventListener("click", () => {
+      const ch = window.NamibSim.robots.ch2019;
+      ch.patrolling = !ch.patrolling;
+      if (!ch.threat) ch.status = ch.patrolling ? "veille" : "pause";
+      triggerHaptic(12);
+      renderCh2019Card();
+      showToast(ch.patrolling ? "CH2019 : ronde périmétrique reprise" : "CH2019 : ronde en pause");
+    });
+  }
+
+  const chDeterrentBtn = document.getElementById("btn-ch-deterrent");
+  if (chDeterrentBtn) {
+    chDeterrentBtn.addEventListener("click", () => {
+      NamibAudio.playDeterrentPulse();
+      triggerHaptic([35, 30, 35]);
+      const repelled = window.NamibSim.activateCh2019Deterrent();
+      renderRobotsScreen();
+      showToast(repelled ? "Serpent repoussé hors périmètre !" : "Impulsion dissuasive CH2019 émise");
+    });
+  }
+
+  // 8. Premiers rendus + horloge + boucle d'animation
   renderCockpit();
   renderChecklistScreen();
+  renderRobotsScreen();
   updateMissionClock();
   setInterval(updateMissionClock, 1000);
-  requestAnimationFrame(animateRadar);
+  requestAnimationFrame(animateLoop);
 });

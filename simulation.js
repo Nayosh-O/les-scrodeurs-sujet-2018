@@ -1,6 +1,6 @@
 /* =========================================================
-   NAMIB-OS — Moteur de Simulation & Données Mission (Étape 3)
-   Centralise météo, physiologie, GPS, protocoles camp & paquetage raid.
+   NAMIB-OS — Moteur de Simulation & Données Mission (Étape 4)
+   Météo, physiologie, GPS, protocoles camp, paquetage & robots.
    ========================================================= */
 
 window.NamibSim = {
@@ -8,26 +8,26 @@ window.NamibSim = {
   resources: {
     sat: "4/4",
     bat: 86,
-    water: 18.0, // Litres embarqués / disponibles pour sortie
+    water: 18.0,
     energy: 92
   },
 
-  // Préréglage actif : "extreme" (pic 70°C du sujet) ou "dawn" (fenêtre favorable)
+  // Préréglage actif : "extreme" (pic 70°C) ou "dawn" (fenêtre favorable)
   preset: "extreme",
 
   // Conditions environnementales actuelles
   weather: {
-    groundTemp: 70, // °C au sol
-    airTemp: 47,    // °C air
-    nightTemp: 14,  // °C nuit
-    humidity: 8,    // %
-    windSpeed: 34,  // km/h
+    groundTemp: 70,
+    airTemp: 47,
+    nightTemp: 14,
+    humidity: 8,
+    windSpeed: 34,
     windDir: "SO",
     uvIndex: 12,
     summary: "Canicule extrême · Bouffées d'air brûlant"
   },
 
-  // Historique 4 derniers jours (charge thermique cumulée)
+  // Historique 4 derniers jours
   weatherHistory4d: [
     {
       day: "J-3",
@@ -125,20 +125,21 @@ window.NamibSim = {
 
   // Paramètres physiologiques de l'explorateur
   physio: {
-    heartRate: 118,   // BPM
-    hydration: 56,    // %
-    bodyTemp: 38.2,   // °C
-    packWeight: 70    // kg (synchronisé avec la config Raid)
+    heartRate: 118,
+    hydration: 56,
+    bodyTemp: 38.2,
+    packWeight: 70
   },
 
   // État GPS & Radar
   gps: {
-    mode: "sim", // "sim" | "real"
+    mode: "sim",
     lat: -24.7241,
     lon: 15.3418,
     heading: 62,
     moving: false,
     progress: 0.12,
+    extractPos: null,
     camp: { x: -0.35, y: 0.28, label: "CAMP" },
     helipad: { x: -0.58, y: -0.42, label: "HÉLI" },
     route: [
@@ -150,7 +151,53 @@ window.NamibSim = {
   },
 
   // =========================================================
-  // ÉTAPE 3 : PROTOCOLES DU CAMP (Tâches répétitives & ponctuelles)
+  // ÉTAPE 4 : FLOTTE DE ROBOTS (QrX16 & CH2019) & JOURNAL ALERTES
+  // =========================================================
+  robots: {
+    qrx16: {
+      mode: "follow", // "follow" | "hold" | "recall" | "extract-camp" | "extract-heli"
+      battery: 91,
+      motorTemp: 42,
+      loadKg: 45,
+      distanceM: 3.2,
+      x: -0.30,
+      y: 0.28,
+      extractStart: null,
+      extractTarget: null,
+      extractProgress: 0,
+      etaMin: 0
+    },
+    ch2019: {
+      patrolling: true,
+      angle: 0.6,
+      battery: 84,
+      radiusM: 25,
+      sector: "SE",
+      status: "veille", // "veille" | "pause" | "snake" | "storm" | "deterrent"
+      threat: null, // { type, angle, distNorm, distM, sector, label }
+      deterrentUntil: 0
+    },
+    activeAlert: null,
+    alertsLog: [
+      {
+        time: "08:15:00",
+        level: "ok",
+        source: "QrX16",
+        title: "Synchronisation 4×4 OK",
+        detail: "Liaison radio 2.4 GHz verrouillée, suivi auto prêt."
+      },
+      {
+        time: "09:40:12",
+        level: "ok",
+        source: "CH2019",
+        title: "Ronde périmétrique active",
+        detail: "Secteur 360° dégagé (rayon 25 m autour du camp)."
+      }
+    ]
+  },
+
+  // =========================================================
+  // ÉTAPE 3 : PROTOCOLES DU CAMP
   // =========================================================
   campTasks: [
     {
@@ -158,7 +205,7 @@ window.NamibSim = {
       title: "Bilan médical & constantes vitales",
       detail: "Pouls repos, tension, hydratation, poids et journal physiologique.",
       category: "Santé",
-      type: "repeat", // "repeat" | "once"
+      type: "repeat",
       schedule: "07h00 · Quotidien",
       critical: true,
       defaultDone: true
@@ -234,7 +281,6 @@ window.NamibSim = {
       defaultDone: false
     }
   ],
-
   // =========================================================
   // ÉTAPE 3 : CATALOGUE MATÉRIEL & AUTO-VÉRIFICATION RAID
   // =========================================================
@@ -256,7 +302,7 @@ window.NamibSim = {
       category: "Comm & Sécurité",
       kind: "device",
       defaultPresent: true,
-      defaultBattery: 48, // Anomalie initiale pour raid 2j/4j
+      defaultBattery: 48,
       connectorLabel: "Antenne BNC + Jack",
       defaultConnectorOk: true,
       baseWeightKg: 1.1
@@ -266,7 +312,7 @@ window.NamibSim = {
       name: "Balise détresse Cospas-Sarsat",
       category: "Comm & Sécurité",
       kind: "device",
-      defaultPresent: false, // Anomalie initiale : absente du sac
+      defaultPresent: false,
       defaultBattery: 100,
       connectorLabel: "Verrouillage sécurité",
       defaultConnectorOk: true,
@@ -296,7 +342,7 @@ window.NamibSim = {
       name: "Rations lyophilisées & électrolytes",
       category: "Vivres & Eau",
       kind: "food",
-      defaultDaysPacked: 3, // Anomalie initiale sur un raid 4 jours
+      defaultDaysPacked: 3,
       connectorLabel: "Sachets sous vide",
       defaultConnectorOk: true
     },
@@ -308,7 +354,7 @@ window.NamibSim = {
       defaultPresent: true,
       defaultBattery: 88,
       connectorLabel: "Adaptateur USB-C / 12V",
-      defaultConnectorOk: false, // Anomalie initiale : connectique inadaptée
+      defaultConnectorOk: false,
       baseWeightKg: 3.4
     },
     {
@@ -336,25 +382,21 @@ window.NamibSim = {
     }
   ],
 
-  // Évalue automatiquement chaque équipement selon durée, difficulté et support
   evaluateRaidPack(config, gearOverrides = {}) {
     const duration = Number(config.duration) || 4;
     const isExtreme = config.difficulty === "extreme";
     const withRobot = config.support === "qrx16";
 
-    // Seuils calculés selon la durée et la difficulté
     const minBatteryReq = duration >= 4 ? 85 : duration >= 2 ? 75 : 65;
     const litersPerDay = isExtreme ? 5.0 : 3.5;
     const requiredWaterL = +(duration * litersPerDay).toFixed(1);
     const kcalPerDay = isExtreme ? 3600 : 2800;
 
-    let totalWeightKg = 14 + duration * (isExtreme ? 4.2 : 3.0); // Bivouac, abri, couchage, vêtements
+    let totalWeightKg = 14 + duration * (isExtreme ? 4.2 : 3.0);
     const items = [];
 
     this.raidGearCatalog.forEach((raw) => {
-      if (raw.onlyWhenSupport && raw.onlyWhenSupport !== config.support) {
-        return;
-      }
+      if (raw.onlyWhenSupport && raw.onlyWhenSupport !== config.support) return;
 
       const ov = gearOverrides[raw.id] || {};
       const issues = [];
@@ -371,20 +413,14 @@ window.NamibSim = {
 
         if (!okQty) {
           const missing = +(requiredWaterL - currentL).toFixed(1);
-          issues.push(`Manque ${missing} L (${currentL.toFixed(1)} /${requiredWaterL.toFixed(1)} L)`);
+          issues.push(`Manque ${missing} L (${currentL.toFixed(1)} / ${requiredWaterL.toFixed(1)} L)`);
           status = "danger";
-          fixLabel = `💧 Compléter (+${missing} L)`; fixType = "refill-water"; } metaLine = `Embarqué : ${currentL.toFixed(1)} L · Requis (${duration}j) :${requiredWaterL.toFixed(1)} L`;
+          fixLabel = `💧 Compléter (+${missing} L)`;
+          fixType = "refill-water";
+        }
+        metaLine = `Embarqué : ${currentL.toFixed(1)} L · Requis (${duration}j) : ${requiredWaterL.toFixed(1)} L`;
 
-        items.push({
-          ...raw,
-          present,
-          status,
-          issues,
-          metaLine,
-          fixLabel,
-          fixType,
-          requiredWaterL
-        });
+        items.push({ ...raw, present, status, issues, metaLine, fixLabel, fixType, requiredWaterL });
         return;
       }
 
@@ -396,35 +432,27 @@ window.NamibSim = {
 
         if (!okQty) {
           const diff = duration - packedDays;
-          issues.push(`Rations insuffisantes (${packedDays}j / ${duration}j)`); status = "danger"; fixLabel = `📦 Ajouter +${diff}j rations`;
+          issues.push(`Rations insuffisantes (${packedDays}j / ${duration}j)`);
+          status = "danger";
+          fixLabel = `📦 Ajouter +${diff}j rations`;
           fixType = "add-food";
         }
         metaLine = `${packedDays} jour(s) embarqué(s) · ${kcalPerDay} kcal/j requis`;
 
-        items.push({
-          ...raw,
-          present,
-          packedDays,
-          requiredDays: duration,
-          status,
-          issues,
-          metaLine,
-          fixLabel,
-          fixType
-        });
+        items.push({ ...raw, present, packedDays, requiredDays: duration, status, issues, metaLine, fixLabel, fixType });
         return;
       }
 
-      // Équipement électronique, kit ou robot
       const present = ov.present !== undefined ? ov.present : raw.defaultPresent;
       const battery =
         raw.defaultBattery === null
           ? null
           : ov.battery !== undefined
             ? ov.battery
-            : raw.defaultBattery;
-      const connectorOk =
-        ov.connectorOk !== undefined ? ov.connectorOk : raw.defaultConnectorOk;
+            : raw.kind === "robot"
+              ? Math.round(this.robots.qrx16.battery)
+              : raw.defaultBattery;
+      const connectorOk = ov.connectorOk !== undefined ? ov.connectorOk : raw.defaultConnectorOk;
 
       totalWeightKg += raw.baseWeightKg || 0;
 
@@ -435,7 +463,7 @@ window.NamibSim = {
         fixType = "pack-item";
       } else {
         if (battery !== null && battery < minBatteryReq) {
-          issues.push(`Batterie faible : ${battery}\% (min${minBatteryReq}%)`);
+          issues.push(`Batterie faible : ${battery}% (min ${minBatteryReq} %)`);
           status = "danger";
           fixLabel = "⚡ Charge rapide 100%";
           fixType = "charge-item";
@@ -455,7 +483,7 @@ window.NamibSim = {
 
       const parts = [present ? "RFID : Présent" : "RFID : Absent"];
       if (battery !== null) parts.push(`Charge : ${battery}%`);
-      parts.push(connectorOk ? `Connectique : OK` : `Connectique : À vérifier`);
+      parts.push(connectorOk ? "Connectique : OK" : "Connectique : À vérifier");
       metaLine = parts.join(" · ");
 
       items.push({
@@ -473,8 +501,8 @@ window.NamibSim = {
     });
 
     const totalKg = Math.round(totalWeightKg);
-    // Met à jour le poids dans physio pour le Cockpit
     this.physio.packWeight = withRobot ? Math.max(18, Math.round(totalKg * 0.35)) : totalKg;
+    this.robots.qrx16.loadKg = withRobot ? totalKg - this.physio.packWeight : 0;
 
     const dangerCount = items.filter((i) => i.status === "danger").length;
     const warnCount = items.filter((i) => i.status === "warn").length;
@@ -484,28 +512,26 @@ window.NamibSim = {
     let badge = "PAQUETAGE PRÊT";
     let verdict = "SORTIE VALIDÉE (GO)";
     let advice = withRobot
-      ? `Tout le matériel est détecté et opérationnel pour ${duration} jour(s). Charge répartie avec QrX16 (${this.physio.packWeight} kg dos / ${totalKg - this.physio.packWeight} kg mule).`
+      ? `Tout le matériel est détecté et opérationnel pour ${duration} jour(s). Charge répartie avec QrX16 (${this.physio.packWeight} kg dos / ${this.robots.qrx16.loadKg} kg mule).`
       : `Paquetage conforme pour ${duration} jour(s) à pied (${totalKg} kg). Vérifiez la fenêtre météo sur le Cockpit avant départ.`;
 
     if (dangerCount > 0) {
       level = "danger";
       badge = `${dangerCount} ANOMALIE${dangerCount > 1 ? "S" : ""}`;
       verdict = "DÉPART BLOQUÉ (NO-GO)";
-      advice =
-        "Éléments critiques manquants, déchargés ou insuffisants pour la durée de la sortie. Corrigez les alertes rouges ci-dessous.";
+      advice = "Éléments critiques manquants, déchargés ou insuffisants pour la durée de la sortie. Corrigez les alertes rouges ci-dessous.";
     } else if (warnCount > 0) {
       level = "warn";
       badge = `${warnCount} POINT À VÉRIFIER`;
       verdict = "VÉRIFICATION CONNECTIQUE";
-      advice =
-        "Le matériel est présent et chargé, mais une connectique doit être adaptée avant de quitter le camp.";
+      advice = "Le matériel est présent et chargé, mais une connectique doit être adaptée avant de quitter le camp.";
     }
 
     return {
       items,
       totalKg,
       carriedKg: this.physio.packWeight,
-      robotKg: withRobot ? totalKg - this.physio.packWeight : 0,
+      robotKg: this.robots.qrx16.loadKg,
       requiredWaterL,
       minBatteryReq,
       okCount,
@@ -518,7 +544,6 @@ window.NamibSim = {
     };
   },
 
-  // --- Moteur prédictif de coup de chaleur (0 à 100) ---
   computeHeatstrokeRisk() {
     const w = this.weather;
     const p = this.physio;
@@ -552,8 +577,7 @@ window.NamibSim = {
         level: "danger",
         badge: "RISQUE CRITIQUE",
         decision: "REPORTER LE DÉPART DU RAID",
-        advice:
-          `Cumul thermique 4 jours critique et déficit hydrique. Risque élevé de coup de chaleur avec un portage de ${p.packWeight} kg. Rester à l'abri au camp et réévaluer à l'aube.`,
+        advice: `Cumul thermique 4 jours critique et déficit hydrique. Risque élevé de coup de chaleur avec un portage de ${p.packWeight} kg. Rester à l'abri au camp et réévaluer à l'aube.`,
         factors
       };
     }
@@ -564,8 +588,7 @@ window.NamibSim = {
         level: "warn",
         badge: "VIGILANCE ÉLEVÉE",
         decision: "DÉPART CONDITIONNEL (FENÊTRE COURTE)",
-        advice:
-          "Progression possible uniquement avant 09h30 avec pauses à l'ombre toutes les 30 min et recharge hydrique prioritaire (+1 L/h).",
+        advice: "Progression possible uniquement avant 09h30 avec pauses à l'ombre toutes les 30 min et recharge hydrique prioritaire (+1 L/h).",
         factors
       };
     }
@@ -575,13 +598,11 @@ window.NamibSim = {
       level: "ok",
       badge: "CONDITIONS FAVORABLES",
       decision: "DÉPART RAID AUTORISÉ",
-      advice:
-        "Paramètres environnementaux et constantes physiologiques dans les seuils de sécurité. Maintenir le suivi QrX16 actif.",
+      advice: "Paramètres environnementaux et constantes physiologiques dans les seuils de sécurité. Maintenir le suivi QrX16 actif.",
       factors: factors.length ? factors : ["Constantes stabilisées", "Fenêtre thermique ouverte"]
     };
   },
 
-  // --- Bascule rapide de scénario thermique ---
   applyPreset(presetName) {
     this.preset = presetName;
 
@@ -616,7 +637,6 @@ window.NamibSim = {
     }
   },
 
-  // --- Action rapide : Réhydratation (+0.5 L) ---
   drinkWater() {
     if (this.resources.water < 0.5) return false;
     this.resources.water = Math.max(0, +(this.resources.water - 0.5).toFixed(1));
@@ -626,8 +646,10 @@ window.NamibSim = {
     return true;
   },
 
-  // --- Position interpolée de l'explorateur sur l'itinéraire ---
   getExplorerRadarPos() {
+    if (this.gps.extractPos) {
+      return { ...this.gps.extractPos };
+    }
     const pts = this.gps.route;
     const totalSegs = pts.length - 1;
     const scaled = this.gps.progress * totalSegs;
@@ -642,7 +664,6 @@ window.NamibSim = {
     };
   },
 
-  // --- Distances estimées (échelle radar : 1 unité = 2.0 km) ---
   getDistances() {
     const pos = this.getExplorerRadarPos();
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * 2.0;
@@ -650,5 +671,228 @@ window.NamibSim = {
       campKm: dist(pos, this.gps.camp),
       helipadKm: dist(pos, this.gps.helipad)
     };
+  },
+
+  // --- ÉTAPE 4 : LOGIQUE ROBOTS & ALERTES ---
+  addRobotLog(level, source, title, detail) {
+    const time = new Date().toLocaleTimeString("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    this.robots.alertsLog.unshift({ time, level, source, title, detail });
+    if (this.robots.alertsLog.length > 14) {
+      this.robots.alertsLog.pop();
+    }
+  },
+
+  setQrxMode(mode) {
+    const qrx = this.robots.qrx16;
+    const me = this.getExplorerRadarPos();
+    qrx.mode = mode;
+
+    if (mode === "extract-camp" || mode === "extract-heli") {
+      this.gps.moving = false;
+      const dest = mode === "extract-camp" ? this.gps.camp : this.gps.helipad;
+      const distKm = Math.hypot(dest.x - me.x, dest.y - me.y) * 2.0;
+      qrx.extractStart = { ...me };
+      qrx.extractTarget = { ...dest };
+      qrx.extractProgress = 0;
+      qrx.distanceM = 0;
+      qrx.motorTemp = 54;
+      qrx.etaMin = Math.max(1, Math.round((distKm / 12) * 60));
+      this.gps.extractPos = { ...me };
+
+      const destName = mode === "extract-camp" ? "le Camp de base" : "l'Hélisurface";
+      this.addRobotLog(
+        "danger",
+        "QrX16",
+        `Extraction auto → ${destName}`,
+        `Explorateur embarqué · Distance ${distKm.toFixed(2)} km · ETA ~${qrx.etaMin} min.`
+      );
+    } else if (mode === "follow") {
+      qrx.extractStart = null;
+      qrx.extractTarget = null;
+      qrx.extractProgress = 0;
+      qrx.etaMin = 0;
+      qrx.motorTemp = 42;
+      this.addRobotLog("ok", "QrX16", "Mode Suivi Auto activé", "Maintien à 3 m derrière l'explorateur.");
+    } else if (mode === "hold") {
+      qrx.extractStart = null;
+      qrx.extractTarget = null;
+      qrx.extractProgress = 0;
+      qrx.etaMin = 0;
+      qrx.motorTemp = 38;
+      this.addRobotLog("warn", "QrX16", "Arrêt & maintien position", "Freins électromagnétiques engagés.");
+    } else if (mode === "recall") {
+      qrx.extractStart = null;
+      qrx.extractTarget = null;
+      qrx.extractProgress = 0;
+      qrx.motorTemp = 46;
+      this.addRobotLog("ok", "QrX16", "Rappel rapide vers l'explorateur", "Trajectoire directe engagée.");
+    }
+  },
+
+  triggerThreat(type) {
+    const ch = this.robots.ch2019;
+
+    if (type === "snake") {
+      const sectors = [
+        { name: "SE", angle: 0.72 },
+        { name: "SO", angle: 2.35 },
+        { name: "NO", angle: 3.92 },
+        { name: "NE", angle: 5.45 }
+      ];
+      const pick = sectors[Math.floor(Math.random() * sectors.length)];
+      const distM = +(4.5 + Math.random() * 6.5).toFixed(1);
+
+      ch.status = "snake";
+      ch.threat = {
+        type: "snake",
+        angle: pick.angle,
+        distNorm: Math.min(0.86, distM / ch.radiusM),
+        distM,
+        sector: pick.name,
+        label: "Vipère à cornes (Signature IR)"
+      };
+
+      const alert = {
+        type: "snake",
+        level: "danger",
+        source: "CH2019",
+        title: `SERPENT DÉTECTÉ · SECTEUR ${pick.name}`,
+        detail: `Signature thermique mobile à ${distM} m du sas du camp. Restez à distance ou lancez la dissuasion CH2019.`
+      };
+      this.robots.activeAlert = alert;
+      this.addRobotLog("danger", "CH2019", alert.title, alert.detail);
+      return alert;
+    }
+
+    if (type === "storm") {
+      ch.status = "storm";
+      ch.threat = {
+        type: "storm",
+        angle: 3.7,
+        distNorm: 0.92,
+        distM: 23,
+        sector: "OSO",
+        label: "Front orageux & bourrasques"
+      };
+      this.weather.windSpeed = Math.max(this.weather.windSpeed, 68);
+      this.weather.summary = "ALERTE ORAGE · Rafales de sable & décharges électriques";
+
+      const alert = {
+        type: "storm",
+        level: "warn",
+        source: "CH2019 · BARO",
+        title: "ORAGE IMMINENT · SECTEUR OSO",
+        detail: "Chute barométrique brutale et rafales > 65 km/h. Rentrez au camp, sécurisez les panneaux solaires et coupez le raid."
+      };
+      this.robots.activeAlert = alert;
+      this.addRobotLog("warn", "CH2019", alert.title, alert.detail);
+      return alert;
+    }
+
+    // Type "emergency" : urgence vitale + appel extraction QrX16
+    this.setQrxMode("extract-heli");
+    const alert = {
+      type: "emergency",
+      level: "danger",
+      source: "QrX16 · SOS",
+      title: "EXTRACTION D'URGENCE VERS HÉLISURFACE",
+      detail: "Robot QrX16 verrouillé en évacuation autonome. Liaison balise SOS prête pour Star Command."
+    };
+    this.robots.activeAlert = alert;
+    return alert;
+  },
+
+  activateCh2019Deterrent() {
+    const ch = this.robots.ch2019;
+    ch.deterrentUntil = Date.now() + 2500;
+    ch.status = "deterrent";
+    if (ch.threat && ch.threat.type === "snake") {
+      const sec = ch.threat.sector;
+      ch.threat = null;
+      if (this.robots.activeAlert && this.robots.activeAlert.type === "snake") {
+        this.robots.activeAlert = null;
+      }
+      this.addRobotLog("ok", "CH2019", `Dissuasion réussie (${sec})`, "Intrus repoussé hors périmètre de 25 m.");
+      return true;
+    }
+    this.addRobotLog("ok", "CH2019", "Impulsion dissuasive émise", "Balayage ultrason & flash périmétrique.");
+    return false;
+  },
+
+  clearActiveAlert() {
+    const active = this.robots.activeAlert;
+    if (!active) return;
+    this.robots.activeAlert = null;
+    if (active.type === "storm" && this.robots.ch2019.status === "storm") {
+      this.robots.ch2019.threat = null;
+      this.robots.ch2019.status = this.robots.ch2019.patrolling ? "veille" : "pause";
+    }
+    this.addRobotLog("ok", active.source, "Alerte acquittée", `${active.title} prise en compte par l'explorateur.`);
+  },
+
+  stepRobots() {
+    const qrx = this.robots.qrx16;
+    const ch = this.robots.ch2019;
+    const me = this.getExplorerRadarPos();
+    let extractionFinished = null;
+
+    // 1. Ronde périmétrique CH2019
+    if (ch.deterrentUntil && Date.now() > ch.deterrentUntil) {
+      ch.deterrentUntil = 0;
+      if (!ch.threat) ch.status = ch.patrolling ? "veille" : "pause";
+    }
+
+    if (ch.patrolling) {
+      ch.angle = (ch.angle + 0.018) % (Math.PI * 2);
+      const deg = ((ch.angle * 180) / Math.PI + 90 + 360) % 360;
+      const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+      ch.sector = dirs[Math.round(deg / 45) % 8];
+    }
+
+    // 2. Déplacement QrX16
+    if (qrx.mode === "follow") {
+      const targetX = me.x - 0.05;
+      const targetY = me.y + 0.04;
+      qrx.x += (targetX - qrx.x) * 0.08;
+      qrx.y += (targetY - qrx.y) * 0.08;
+      qrx.distanceM = Math.max(2.0, +(Math.hypot(me.x - qrx.x, me.y - qrx.y) * 55).toFixed(1));
+    } else if (qrx.mode === "recall") {
+      qrx.x += (me.x - qrx.x) * 0.1;
+      qrx.y += (me.y - qrx.y) * 0.1;
+      qrx.distanceM = +(Math.hypot(me.x - qrx.x, me.y - qrx.y) * 55).toFixed(1);
+      if (qrx.distanceM <= 2.4) {
+        qrx.mode = "follow";
+        qrx.motorTemp = 42;
+      }
+    } else if (qrx.mode === "hold") {
+      qrx.distanceM = +(Math.hypot(me.x - qrx.x, me.y - qrx.y) * 2000).toFixed(0);
+    } else if (qrx.mode === "extract-camp" || qrx.mode === "extract-heli") {
+      qrx.extractProgress = Math.min(1, qrx.extractProgress + 0.0045);
+      const s = qrx.extractStart;
+      const d = qrx.extractTarget;
+      const nx = s.x + (d.x - s.x) * qrx.extractProgress;
+      const ny = s.y + (d.y - s.y) * qrx.extractProgress;
+      qrx.x = nx;
+      qrx.y = ny;
+      this.gps.extractPos = { x: nx, y: ny };
+      qrx.battery = Math.max(15, +(qrx.battery - 0.004).toFixed(2));
+      const remKm = Math.hypot(d.x - nx, d.y - ny) * 2.0;
+      qrx.etaMin = Math.max(0, Math.ceil((remKm / 12) * 60));
+
+      if (qrx.extractProgress >= 1) {
+        const destLabel = qrx.mode === "extract-camp" ? "Camp de base" : "Hélisurface";
+        qrx.mode = "hold";
+        qrx.motorTemp = 40;
+        qrx.etaMin = 0;
+        this.addRobotLog("ok", "QrX16", `Arrivée confirmée : ${destLabel}`, "Extraction autonome terminée sans incident.");
+        extractionFinished = destLabel;
+      }
+    }
+
+    return { extractionFinished };
   }
 };
