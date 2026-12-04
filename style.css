@@ -1486,12 +1486,16 @@ select {
     grid-column: 2;
   }
 
-  /* Météo à gauche (7 colonnes), Radar à droite (5 colonnes) */
-  #screen-cockpit > article:nth-of-type(2) {
-    grid-column: span 7;
+    /* ORYX-1 en pleine largeur, puis Météo et Radar */
+  #oryx-card {
+    grid-column: 1 / -1;
   }
 
   #screen-cockpit > article:nth-of-type(3) {
+    grid-column: span 7;
+  }
+
+  #screen-cockpit > article:nth-of-type(4) {
     grid-column: span 5;
   }
 
@@ -2807,3 +2811,229 @@ body.has-modal-open .app-content {
 #screen-robots > *,
 #screen-starcommand > *,
 #screen-dispatcher > * { min-width: 0; }
+
+/* =========================================================
+   DÉFI 1 : myDiL Lille — Jumeau numérique ORYX-1 (gourde connectée)
+   Réutilise .risk-card, .mini-stat, .factor-tag, .segmented-control
+   ========================================================= */
+.oryx-identity {
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+.oryx-identity > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 0.83rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.oryx-identity > summary::-webkit-details-marker {
+  display: none;
+}
+
+.oryx-identity > summary::after {
+  content: "▾";
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.oryx-identity[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.oryx-identity dl {
+  display: grid;
+  gap: 10px;
+  padding: 4px 12px 12px;
+}
+
+.oryx-identity dt {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.oryx-identity dd {
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.oryx-body {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.oryx-bottle {
+  width: 100%;
+  height: auto;
+  max-height: 176px;
+  align-self: center;
+}
+
+.oryx-bottle-outline {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.oryx-bottle-cap {
+  fill: var(--border-strong);
+}
+
+.oryx-water {
+  fill: var(--cyan);
+  opacity: 0.85;
+  transition: transform 0.6s ease, fill 0.4s ease;
+}
+
+.oryx-card[data-heat="warm"] .oryx-water { fill: var(--accent); }
+.oryx-card[data-heat="hot"] .oryx-water { fill: var(--warn); }
+.oryx-card[data-heat="crit"] .oryx-water { fill: var(--danger); }
+
+.oryx-tick-warn {
+  stroke: var(--warn);
+  stroke-width: 3;
+}
+
+.oryx-tick-danger {
+  stroke: var(--danger);
+  stroke-width: 3;
+}
+
+.oryx-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.oryx-stats .mini-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.oryx-stats .mini-stat-val {
+  font-size: 1rem;
+}
+
+.oryx-stats .mini-stat.is-warn {
+  border-color: var(--warn);
+  background-color: var(--warn-soft);
+}
+
+.oryx-stats .mini-stat.is-danger {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+.oryx-card .factor-tag.is-warn {
+  border-color: var(--warn);
+  background-color: var(--warn-soft);
+}
+
+.oryx-card .factor-tag.is-danger {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+.oryx-reaction {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-left: 4px solid var(--warn);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: var(--bg-elevated);
+}
+
+.oryx-card.is-danger .oryx-reaction {
+  border-left-color: var(--danger);
+}
+
+.oryx-seg {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.oryx-chart-wrap {
+  background-color: var(--radar-bg);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+
+.oryx-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.oryx-grid-line {
+  stroke: var(--radar-grid);
+  stroke-width: 1;
+}
+
+.oryx-line {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.oryx-dot {
+  fill: var(--cyan);
+}
+
+.oryx-th-warn {
+  stroke: var(--warn);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.oryx-th-danger {
+  stroke: var(--danger);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.oryx-axis-text {
+  fill: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.oryx-footnote {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.oryx-card.is-flash {
+  animation: oryx-flash 0.55s ease 4;
+}
+
+@keyframes oryx-flash {
+  0%,
+  100% {
+    box-shadow: var(--shadow-card);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--danger-soft), var(--shadow-card);
+  }
+}
+
+@media (min-width: 1024px) {
+  #oryx-chart { max-height: 260px; }
+}

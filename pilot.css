@@ -328,3 +328,5 @@
 #pl-divert-active[hidden] { display: none; }
 
 #pl-divert-active .pl-stale { margin-bottom: 8px; }
+
+.pl-actions .btn-tactical[hidden] { display: none; }

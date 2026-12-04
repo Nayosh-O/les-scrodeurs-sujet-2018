@@ -273,6 +273,7 @@
     buzz([120, 60, 120]);
     toast(`Incident ${st.incident.id} ouvert · ${t.prio}`, t.level === "danger" ? "danger" : "default");
     render();
+    if (source === "auto") alertTeam();
   }
 
   function advanceStage(to, note) {
