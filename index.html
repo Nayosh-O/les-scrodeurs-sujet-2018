@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NAMIB-OS — Cockpit d'Assistance Explorateur</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="dispatcher.css" />
+  <link rel="stylesheet" href="drones.css" />
+  <script src="simulation.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="starcommand.js" defer></script>
+  <script src="sensors.js" defer></script>
+  <script src="gourde.js" defer></script>
+  <script src="demo-simulator.js" defer></script>
+  <script src="dispatcher.js" defer></script>
+  <script src="drones.js" defer></script>
+  <script src="polish.js" defer></script>
+  <link rel="stylesheet" href="casino.css" />
+  <script src="casino.js" defer></script>
+  <link rel="stylesheet" href="brickbreaker.css" />
+  <script src="brickbreaker.js" defer></script>
+  <link rel="stylesheet" href="mascotte.css" />
+  <script src="mascotte.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- BARRE DE STATUT PERMANENTE -->
+    <header class="status-header" aria-label="État général de la mission">
+      <div class="header-top">
+        <div class="mission-id">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div>
+            <h1 class="brand-title">NAMIB-OS</h1>
+            <p class="mission-meta">JOUR 42/121 · <span id="mission-clock">--:--:--</span></p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- 👇 COLLE LES 2 NOUVEAUX BOUTONS ICI 👇 -->
+           <button
+            id="btn-open-demo"
+            class="action-pill action-demo"
+            type="button"
+            aria-label="Ouvrir le panneau Simulateur de crise (Mode Démo)"
+            title="Mode Démo · Simulateur de crise (Shift+D)"
+          >
+            <span aria-hidden="true">🎛️</span>
+            <span class="pill-text-hide-xs">Démo</span>
+          </button>
+           <button
+            id="btn-open-scanner"
+            class="action-pill"
+            type="button"
+            aria-label="Ouvrir le scanner caméra matériel et environnement"
+            title="Scanner caméra"
+          >
+            <span aria-hidden="true">📷</span>
+            <span class="pill-text-hide-xs">Scan</span>
+          </button>
+
+          <button
+            id="btn-voice-toggle"
+            class="action-pill is-voice-on"
+            type="button"
+            aria-pressed="true"
+            aria-label="Activer ou couper la lecture vocale des alertes critiques"
+            title="Synthèse vocale des alertes"
+          >
+            <span id="voice-icon" aria-hidden="true">🔊</span>
+            <span id="voice-label" class="pill-text-hide-xs">Voix</span>
+          </button>
+          <button
+            id="theme-toggle"
+            class="action-pill"
+            type="button"
+            aria-label="Basculer entre le mode Nuit et le mode Soleil"
+          >
+            <span id="theme-icon" aria-hidden="true">☀️</span>
+            <span id="theme-label">Soleil</span>
+          </button>
+
+          <button
+            id="sos-quick-btn"
+            class="action-pill action-sos"
+            type="button"
+            aria-label="Alerte d'urgence SOS"
+          >
+            SOS
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicateurs vitaux permanents -->
+      <div class="telemetry-strip" role="status" aria-label="Ressources et liaisons">
+        <div class="metric-pill is-ok" title="Liaison Satellite Star Command">
+          <span class="metric-label">SAT</span>
+          <strong class="metric-value" id="stat-sat">4/4</strong>
+        </div>
+        <div class="metric-pill is-ok" title="Batterie du terminal">
+          <span class="metric-label">BAT</span>
+          <strong class="metric-value" id="stat-bat">86%</strong>
+        </div>
+        <div class="metric-pill is-warn" id="pill-water" title="Réserve d'eau disponible">
+          <span class="metric-label">EAU</span>
+          <strong class="metric-value" id="stat-water">18.0 L</strong>
+        </div>
+        <div class="metric-pill is-ok" title="Énergie camp (solaire / éolien)">
+          <span class="metric-label">NRJ</span>
+          <strong class="metric-value" id="stat-energy">92%</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL (4 ÉCRANS) -->
+    <main class="app-content" id="app-content">
+
+      <!-- BANDEAU D'ALERTE CRITIQUE GLOBAL (ÉTAPE 4 — VISIBLE PARTOUT) -->
+      <div id="global-alert-banner" class="global-alert-banner is-danger" role="alert" hidden>
+        <div class="global-alert-top">
+          <div>
+            <span class="global-alert-source" id="global-alert-source">CH2019 · ALERTE</span>
+            <strong class="global-alert-title" id="global-alert-title">ALERTE CRITIQUE</strong>
+          </div>
+          <span class="global-alert-pulse" aria-hidden="true">⚠</span>
+        </div>
+        <p class="global-alert-detail" id="global-alert-detail"></p>
+        <div class="global-alert-actions">
+          <button id="btn-alert-action" class="btn-tactical btn-primary" type="button">
+            🔊 Dissuasion CH2019
+          </button>
+          <button id="btn-alert-ack" class="btn-tactical" type="button">
+            ✓ Acquitter
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           ÉCRAN 1 : COCKPIT NUMÉRIQUE PORTABLE (ÉTAPE 2)
+           ===================================================== -->
+      <section
+        id="screen-cockpit"
+        class="screen is-active"
+        role="tabpanel"
+        aria-labelledby="tab-cockpit"
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 01 · AIDE À LA DÉCISION</span>
+          <h2>Cockpit Portable</h2>
+        </div>
+
+        <!-- 1. ALERTE PRÉDICTIVE DE COUP DE CHALEUR -->
+        <article class="card risk-card is-danger" id="heatstroke-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">INDICE COUP DE CHALEUR</span>
+              <h3 id="risk-decision">REPORTER LE DÉPART DU RAID</h3>
+            </div>
+            <span class="badge" id="risk-badge">RISQUE CRITIQUE</span>
+          </div>
+
+          <div class="risk-meter-row">
+            <div class="risk-score-box">
+              <strong id="risk-score">88</strong>
+              <span>/100</span>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-track">
+                <div class="risk-bar-fill" id="risk-bar-fill" style="width: 88%;"></div>
+              </div>
+              <p class="risk-advice" id="risk-advice"></p>
+            </div>
+          </div>
+
+          <div class="factor-tags" id="risk-factors"></div>
+
+          <div class="physio-grid" aria-label="Paramètres physiologiques">
+            <div class="mini-stat">
+              <span class="mini-stat-label">POULS</span>
+              <strong class="mini-stat-val" id="physio-hr">118 bpm</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">HYDRAT.</span>
+              <strong class="mini-stat-val" id="physio-hydro">56%</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">TEMP.</span>
+              <strong class="mini-stat-val" id="physio-temp">38.2°C</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">PORTAGE</span>
+              <strong class="mini-stat-val" id="physio-pack">70 kg</strong>
+            </div>
+          </div>
+
+          <div class="quick-actions-row">
+            <button id="btn-drink-water" class="btn-tactical btn-primary" type="button">
+              💧 Boire 0,5 L
+            </button>
+            <button id="btn-toggle-preset" class="btn-tactical" type="button">
+              🌅 Simuler Aube 05h30
+            </button>
+          </div>
+        </article>
+
+        <!-- 1 bis. DÉFI 1 · JUMEAU NUMÉRIQUE IoT : GOURDE CONNECTÉE ORYX-1 -->
+        <article class="card risk-card oryx-card is-ok" id="oryx-card" data-heat="cool" aria-labelledby="oryx-title">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">OBJET CONNECTÉ · JUMEAU NUMÉRIQUE</span>
+              <h3 id="oryx-title">ORYX-1 · Gourde connectée</h3>
+            </div>
+            <span class="badge" id="oryx-badge">NOMINAL</span>
+          </div>
+
+          <details class="oryx-identity">
+            <summary>Fiche d'identité de l'objet</summary>
+            <dl>
+              <div>
+                <dt>NOM</dt>
+                <dd>ORYX-1, gourde connectée. Son nom vient de l'oryx, l'antilope du Namib qui vit en plein désert avec très peu d'eau.</dd>
+              </div>
+              <div>
+                <dt>CE QU'ELLE MESURE</dt>
+                <dd>Le volume d'eau restant (capteur capacitif dans la paroi), la température de l'eau (sonde NTC) et les gorgées (accéléromètre d'inclinaison), d'où le débit de consommation et l'autonomie.</dd>
+              </div>
+              <div>
+                <dt>OÙ ELLE EST INSTALLÉE</dt>
+                <dd>Dans la poche latérale du sac de l'explorateur, goulot à portée de main, côté ombre du dos.</dd>
+              </div>
+              <div>
+                <dt>POURQUOI ELLE EST UTILE</dt>
+                <dd>Dans le Namib, le coup de chaleur est le danger principal et l'eau emportée la ressource vitale. ORYX-1 dit en continu ce qu'on ne peut pas juger en marchant : combien il reste d'eau, si elle est encore buvable et si l'explorateur boit assez. Elle prévient Star Command en cas de dérive.</dd>
+              </div>
+              <div>
+                <dt>SEUILS DE RÉACTION</dt>
+                <dd>Niveau sous 300 mL (vigilance) puis 150 mL (alerte). Eau à 38 °C puis 45 °C. Aucune gorgée depuis 20 puis 40 min par forte chaleur (60 puis 120 min sinon).</dd>
+              </div>
+              <div>
+                <dt>DONNÉES</dt>
+                <dd>Simulées et mises à jour chaque seconde, avec un temps accéléré (1 s réelle = 15 s simulées). Elles suivent la météo du Cockpit et la marche simulée.</dd>
+              </div>
+            </dl>
+          </details>
+
+          <div class="oryx-body">
+            <svg class="oryx-bottle" viewBox="0 0 70 160" role="img" aria-label="Niveau d'eau de la gourde">
+              <defs>
+                <clipPath id="oryx-clip">
+                  <path d="M24 6 h22 v14 c0 6 14 14 14 30 v92 a10 10 0 0 1 -10 10 h-30 a10 10 0 0 1 -10 -10 v-92 c0 -16 14 -24 14 -30 z"/>
+                </clipPath>
+              </defs>
+              <g clip-path="url(#oryx-clip)">
+                <rect id="oryx-water" class="oryx-water" x="0" y="24" width="70" height="128"/>
+              </g>
+              <path class="oryx-bottle-outline" d="M24 6 h22 v14 c0 6 14 14 14 30 v92 a10 10 0 0 1 -10 10 h-30 a10 10 0 0 1 -10 -10 v-92 c0 -16 14 -24 14 -30 z"/>
+              <rect class="oryx-bottle-cap" x="22" y="0" width="26" height="6" rx="2"/>
+              <line class="oryx-tick-warn" x1="60" x2="68" y1="126.4" y2="126.4"/>
+              <line class="oryx-tick-danger" x1="60" x2="68" y1="139.2" y2="139.2"/>
+            </svg>
+
+            <div class="oryx-stats">
+              <div class="mini-stat" id="oryx-tile-level">
+                <span class="mini-stat-label">EAU RESTANTE</span>
+                <strong class="mini-stat-val" id="oryx-level">-- mL</strong>
+              </div>
+              <div class="mini-stat" id="oryx-tile-temp">
+                <span class="mini-stat-label">TEMP. EAU</span>
+                <strong class="mini-stat-val" id="oryx-temp">-- °C</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">DÉBIT</span>
+                <strong class="mini-stat-val" id="oryx-flow">-- mL/h</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">AUTONOMIE</span>
+                <strong class="mini-stat-val" id="oryx-autonomy">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="factor-tags" id="oryx-factors" aria-live="polite"></div>
+          <p class="oryx-reaction" id="oryx-reaction" hidden></p>
+
+          <div class="segmented-control oryx-seg" role="tablist" aria-label="Courbe affichée">
+            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-oryx-chart="temp">Température</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-oryx-chart="level">Volume</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-oryx-chart="flow">Débit</button>
+          </div>
+          <div class="oryx-chart-wrap">
+            <svg class="oryx-chart" id="oryx-chart" viewBox="0 0 320 120" role="img" aria-label="Courbe en direct"></svg>
+          </div>
+          <p class="oryx-footnote" id="oryx-lastsip"></p>
+
+          <div class="quick-actions-row">
+            <button id="btn-oryx-refill" class="btn-tactical" type="button">
+              💧 Remplir la gourde
+            </button>
+            <button id="btn-oryx-simulate" class="btn-tactical btn-primary" type="button">
+              ⚠️ Simuler un dépassement
+            </button>
+          </div>
+          <p class="oryx-footnote" id="oryx-sim-hint"></p>
+        </article>
+
+        <!-- 2. MÉTÉO NAMIB (TEMPS RÉEL + 4 JOURS) -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">ENVIRONNEMENT · DÉSERT DU NAMIB</span>
+              <h3>Météo & Suivi 4 Jours</h3>
+            </div>
+            <span class="badge" id="weather-uv-badge">UV 12</span>
+          </div>
+
+          <p class="weather-summary" id="weather-summary">
+            Canicule extrême · Bouffées d'air brûlant
+          </p>
+
+          <div class="weather-now-grid">
+            <div class="weather-tile is-hot">
+              <span class="tile-label">SOL</span>
+              <strong class="tile-val" id="w-ground">+70°C</strong>
+            </div>
+            <div class="weather-tile is-hot">
+              <span class="tile-label">AIR</span>
+              <strong class="tile-val" id="w-air">47°C</strong>
+            </div>
+            <div class="weather-tile">
+              <span class="tile-label">HYGRO</span>
+              <strong class="tile-val" id="w-humidity">8%</strong>
+            </div>
+            <div class="weather-tile">
+              <span class="tile-label">VENT</span>
+              <strong class="tile-val" id="w-wind">34 km/h</strong>
+            </div>
+          </div>
+
+          <div class="segmented-control" role="tablist" aria-label="Période météo">
+            <button
+              type="button"
+              class="seg-btn is-active"
+              data-weather-mode="history"
+              role="tab"
+              aria-selected="true"
+            >
+              Cumul 4 jours
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-weather-mode="forecast"
+              role="tab"
+              aria-selected="false"
+            >
+              Prévisions Raid 4j
+            </button>
+          </div>
+
+          <div class="forecast-grid" id="weather-days-grid"></div>
+          <div class="day-detail-box" id="weather-day-detail"></div>
+        </article>
+
+        <!-- 3. RADAR TACTIQUE & POSITION GPS -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">LOCALISATION & ITINÉRAIRE</span>
+              <h3>Radar GPS · Raid 4j</h3>
+            </div>
+            <span class="badge" id="gps-mode-badge">SIMULÉ NAMIB</span>
+          </div>
+
+          <div class="radar-frame">
+            <canvas
+              id="radar-canvas"
+              width="340"
+              height="270"
+              aria-label="Radar de position explorateur, camp, hélisurface et itinéraire"
+            ></canvas>
+            <div class="radar-legend">
+              <span><i class="dot dot-me"></i> Moi</span>
+              <span><i class="dot dot-camp"></i> Camp</span>
+              <span><i class="dot dot-heli"></i> Hélisurface</span>
+              <span><i class="dot dot-bot"></i> QrX16</span>
+            </div>
+          </div>
+
+          <div class="gps-telemetry-grid">
+            <div class="mini-stat">
+              <span class="mini-stat-label">LATITUDE</span>
+              <strong class="mini-stat-val" id="gps-lat">24.7241° S</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">LONGITUDE</span>
+              <strong class="mini-stat-val" id="gps-lon">15.3418° E</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">DIST. CAMP</span>
+              <strong class="mini-stat-val" id="gps-dist-camp">0.4 km</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">HÉLISURFACE</span>
+              <strong class="mini-stat-val" id="gps-dist-heli">1.6 km</strong>
+            </div>
+          </div>
+
+          <div class="quick-actions-row">
+            <button id="btn-gps-real" class="btn-tactical" type="button">
+              📍 GPS Réel
+            </button>
+            <button id="btn-sim-move" class="btn-tactical btn-primary" type="button">
+              ▶ Simuler marche
+            </button>
+          </div>
+        </article>
+      </section>
+      <!-- =====================================================
+           ÉCRAN 2 : CHECK-LIST, PLANIFICATION & PAQUETAGE (ÉTAPE 3)
+           ===================================================== -->
+      <section
+        id="screen-checklist"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-checklist"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 02 · MAINTENANCE & RAID</span>
+          <h2>Check-list & Suivi</h2>
+        </div>
+
+        <div class="segmented-control" role="tablist" aria-label="Mode de vérification">
+          <button
+            type="button"
+            class="seg-btn is-active"
+            data-checklist-tab="camp"
+            role="tab"
+            aria-selected="true"
+          >
+            📋 Protocoles Camp
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-checklist-tab="raid"
+            role="tab"
+            aria-selected="false"
+          >
+            🎒 Paquetage Raid
+          </button>
+        </div>
+
+        <!-- VUE 2A : PROTOCOLES DU CAMP -->
+        <div id="checklist-panel-camp" class="subpanel">
+          <article class="card card-accent" id="camp-progress-card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">CAHIER DES CHARGES · JOUR 42</span>
+                <h3 id="camp-progress-title">2 / 8 protocoles validés</h3>
+              </div>
+              <span class="badge" id="camp-progress-badge">25%</span>
+            </div>
+
+            <div class="progress-track" aria-label="Progression des protocoles du camp">
+              <div class="progress-fill" id="camp-progress-fill" style="width: 25%;"></div>
+            </div>
+
+            <div class="camp-stats-row">
+              <span id="camp-critical-stat">Critiques restants : 3</span>
+              <button id="btn-reset-daily" class="link-btn" type="button">
+                ↻ Nouvelle journée
+              </button>
+            </div>
+          </article>
+
+          <div class="filter-strip" role="group" aria-label="Filtrer les tâches">
+            <button type="button" class="filter-chip is-active" data-task-filter="all">Toutes</button>
+            <button type="button" class="filter-chip" data-task-filter="todo">À faire</button>
+            <button type="button" class="filter-chip" data-task-filter="repeat">Répétitives</button>
+            <button type="button" class="filter-chip" data-task-filter="once">Ponctuelles</button>
+          </div>
+
+          <div class="task-list" id="camp-task-list"></div>
+
+          <article class="card">
+            <span class="mini-kicker">AJOUT RAPIDE · OPÉRATION PONCTUELLE</span>
+            <form id="form-add-task" class="add-task-form">
+              <input
+                type="text"
+                id="input-task-title"
+                class="tactical-input"
+                placeholder="Ex : Calibrer anémomètre Nord..."
+                maxlength="70"
+                required
+              />
+              <div class="add-task-row">
+                <select id="input-task-cat" class="tactical-select" aria-label="Catégorie">
+                  <option value="Science">Science</option>
+                  <option value="Santé">Santé</option>
+                  <option value="Énergie">Énergie</option>
+                  <option value="Survie">Survie</option>
+                  <option value="Robots">Robots</option>
+                  <option value="Camp">Camp</option>
+                </select>
+                <button type="submit" class="btn-tactical btn-primary">
+                  + Ajouter
+                </button>
+              </div>
+            </form>
+          </article>
+        </div>
+
+        <!-- VUE 2B : VÉRIFICATEUR AUTOMATIQUE DE PAQUETAGE RAID -->
+        <div id="checklist-panel-raid" class="subpanel" hidden>
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">CONFIGURATION SORTIE EXTRAVÉHICULAIRE</span>
+                <h3>Paramètres du Raid</h3>
+              </div>
+              <span class="badge" id="raid-weight-badge">70 kg total</span>
+            </div>
+
+            <div class="config-group">
+              <span class="config-label">DURÉE DE SORTIE</span>
+              <div class="choice-row">
+                <button type="button" class="choice-btn" data-raid-duration="1">1 jour</button>
+                <button type="button" class="choice-btn" data-raid-duration="2">2 jours</button>
+                <button type="button" class="choice-btn is-active" data-raid-duration="4">4 jours</button>
+              </div>
+            </div>
+
+            <div class="config-group">
+              <span class="config-label">CONDITIONS / DIFFICULTÉ</span>
+              <div class="choice-row choice-row-2">
+                <button type="button" class="choice-btn" data-raid-difficulty="standard">Standard</button>
+                <button type="button" class="choice-btn is-active" data-raid-difficulty="extreme">Extrême (+70°C)</button>
+              </div>
+            </div>
+
+            <div class="config-group">
+              <span class="config-label">MODE DE DÉPLACEMENT</span>
+              <div class="choice-row choice-row-2">
+                <button type="button" class="choice-btn" data-raid-support="foot">🥾 À pied seul</button>
+                <button type="button" class="choice-btn is-active" data-raid-support="qrx16">🤖 Avec QrX16</button>
+              </div>
+            </div>
+
+            <button id="btn-run-autoscan" class="btn-tactical btn-primary btn-full" type="button">
+              ⚡ Lancer Auto-Check RFID & Télémétrie
+            </button>
+          </article>
+
+          <article class="card risk-card is-danger" id="raid-verdict-card" aria-live="polite">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">DIAGNOSTIC AUTOMATIQUE PAQUETAGE</span>
+                <h3 id="raid-verdict-title">DÉPART BLOQUÉ (NO-GO)</h3>
+              </div>
+              <span class="badge" id="raid-verdict-badge">ANOMALIES</span>
+            </div>
+
+            <p class="risk-advice" id="raid-verdict-advice"></p>
+
+            <div class="physio-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">CONFORMES</span>
+                <strong class="mini-stat-val" id="raid-stat-ok">5/9</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">ANOMALIES</span>
+                <strong class="mini-stat-val" id="raid-stat-ko">4</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">EAU REQ.</span>
+                <strong class="mini-stat-val" id="raid-stat-water">20.0 L</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">DOS / MULE</span>
+                <strong class="mini-stat-val" id="raid-stat-load">25 / 45 kg</strong>
+              </div>
+            </div>
+
+            <div class="quick-actions-row">
+              <button id="btn-fix-all-gear" class="btn-tactical btn-primary" type="button">
+                ✅ Tout résoudre auto
+              </button>
+              <button id="btn-reset-gear" class="btn-tactical" type="button">
+                ↺ Simuler pannes
+              </button>
+            </div>
+          </article>
+
+          <div class="gear-list" id="raid-gear-list"></div>
+        </div>
+      </section>
+      <!-- =====================================================
+           ÉCRAN 3 : FLOTTE DE ROBOTS & ALERTES (ÉTAPE 4 COMPLÈTE)
+           ===================================================== -->
+      <section
+        id="screen-robots"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-robots"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 03 · INTEROPÉRABILITÉ & SÉCURITÉ</span>
+          <h2>Flotte de Robots</h2>
+        </div>
+
+        <!-- PANNEAU ALERTES MULTI-SENSORIELLES (SON + VIBRATION) -->
+        <article class="card card-accent">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">SYSTÈME D'ALERTES MULTI-SENSORIELLES</span>
+              <h3>Alertes Sonores & Vibratiles</h3>
+            </div>
+            <span class="badge" id="alert-engine-badge">ACTIF</span>
+          </div>
+
+          <div class="alert-controls-bar">
+            <button id="btn-toggle-sound" class="toggle-chip is-on" type="button" aria-pressed="true">
+              🔊 Son : ON
+            </button>
+            <button id="btn-toggle-vibrate" class="toggle-chip is-on" type="button" aria-pressed="true">
+              📳 Vibreur : ON
+            </button>
+            <button id="btn-test-alert" class="toggle-chip" type="button">
+              🔔 Test Signal
+            </button>
+          </div>
+
+          <div class="danger-sim-grid">
+            <button id="btn-sim-snake" class="btn-tactical btn-danger-outline" type="button">
+              🐍 Alerte Serpent (CH2019)
+            </button>
+            <button id="btn-sim-storm" class="btn-tactical btn-warn-outline" type="button">
+              ⛈️ Alerte Orage Imminent
+            </button>
+          </div>
+        </article>
+
+        <!-- GRILLE DES 2 ROBOTS (1 COL MOBILE / 2 COLS PC) -->
+        <div class="robots-grid">
+
+          <!-- 1. QrX16 : ROBOT MULE 4×4 TROPICALISÉ -->
+          <article class="card robot-card" id="qrx16-card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">MULE 4×4 TROPICALISÉE · EXTRACTION</span>
+                <h3>QrX16 · Assistance Raid</h3>
+              </div>
+              <span class="badge badge-ok" id="qrx-mode-badge">SUIVI AUTO</span>
+            </div>
+
+            <div class="physio-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">BATTERIE</span>
+                <strong class="mini-stat-val" id="qrx-bat">91%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">DISTANCE</span>
+                <strong class="mini-stat-val" id="qrx-dist">3.2 m</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">CHARGE</span>
+                <strong class="mini-stat-val" id="qrx-load">45 kg</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">MOTEURS</span>
+                <strong class="mini-stat-val" id="qrx-temp">42°C</strong>
+              </div>
+            </div>
+
+            <!-- Modes de pilotage courant -->
+            <div class="choice-row">
+              <button type="button" class="choice-btn is-active" data-qrx-mode="follow">
+                🤖 Suivi Auto
+              </button>
+              <button type="button" class="choice-btn" data-qrx-mode="recall">
+                📍 Appeler
+              </button>
+              <button type="button" class="choice-btn" data-qrx-mode="hold">
+                ⏸ Stop
+              </button>
+            </div>
+
+            <!-- Progression d'extraction active -->
+            <div id="qrx-extract-box" class="extract-progress-box" hidden>
+              <div class="card-top">
+                <strong id="qrx-extract-label">Extraction en cours...</strong>
+                <span class="badge badge-danger" id="qrx-extract-eta">ETA 4 min</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill is-danger-fill" id="qrx-extract-fill" style="width: 0%;"></div>
+              </div>
+              <button id="btn-qrx-cancel" class="btn-tactical btn-full" type="button">
+                ⏹ Annuler l'extraction
+              </button>
+            </div>
+
+            <!-- Zone Urgence Vitale -->
+            <div class="extraction-zone">
+              <span class="config-label">URGENCE VITALE · EXTRACTION AUTONOME</span>
+              <p class="card-desc">
+                Montez sur QrX16 : le robot vous ramène automatiquement sans pilotage manuel.
+              </p>
+              <div class="quick-actions-row">
+                <button id="btn-qrx-camp" class="btn-tactical btn-danger-solid" type="button">
+                  ⛺ Extraction → Camp
+                </button>
+                <button id="btn-qrx-heli" class="btn-tactical btn-danger-solid" type="button">
+                  🚁 Extraction → Hélisurface
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2. CH2019 : SENTINELLE PÉRIMÉTRIQUE -->
+          <article class="card robot-card" id="ch2019-card">
+            <div class="card-top">
+              <div>
+                <span class="mini-kicker">SENTINELLE PÉRIMÉTRIQUE · CAMP</span>
+                <h3>CH2019 · Veille 360°</h3>
+              </div>
+              <span class="badge badge-ok" id="ch-status-badge">RONDE ACTIVE</span>
+            </div>
+
+            <!-- Radar périmétrique animé CH2019 -->
+            <div class="ch-radar-frame">
+              <canvas
+                id="ch2019-canvas"
+                width="300"
+                height="220"
+                aria-label="Radar de ronde périmétrique CH2019 autour du camp"
+              ></canvas>
+              <div class="radar-legend">
+                <span><i class="dot dot-camp"></i> Camp</span>
+                <span><i class="dot dot-me"></i> CH2019</span>
+                <span><i class="dot dot-heli"></i> Danger / Serpent</span>
+              </div>
+            </div>
+
+            <div class="physio-grid">
+              <div class="mini-stat">
+                <span class="mini-stat-label">BATTERIE</span>
+                <strong class="mini-stat-val" id="ch-bat">84%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">SECTEUR</span>
+                <strong class="mini-stat-val" id="ch-sector">SE</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">RAYON</span>
+                <strong class="mini-stat-val">25 m</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">MENACE</span>
+                <strong class="mini-stat-val" id="ch-threat-val">Aucune</strong>
+              </div>
+            </div>
+
+            <div class="quick-actions-row">
+              <button id="btn-ch-patrol" class="btn-tactical" type="button">
+                ⏸ Pause ronde
+              </button>
+              <button id="btn-ch-deterrent" class="btn-tactical btn-primary" type="button">
+                🔊 Dissuasion IR
+              </button>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- JOURNAL HORODATÉ DES ÉVÉNEMENTS ROBOTS -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">TRAÇABILITÉ CAPTEURS · HORODATAGE</span>
+              <h3>Journal Flotte & Alertes</h3>
+            </div>
+            <span class="badge" id="alerts-log-count">2 entrées</span>
+          </div>
+          <div class="alert-log-list" id="robots-alert-log"></div>
+        </article>
+      </section>
+
+      <!-- =====================================================
+           ÉCRAN 4 : TÉLÉ-ASSISTANCE VIE & STAR COMMAND (ÉTAPE 5)
+           ===================================================== -->
+      <section
+        id="screen-starcommand"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-starcommand"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 04 · TÉLÉ-ASSISTANCE VIE & QG</span>
+          <h2>Star Command</h2>
+        </div>
+
+        <!-- 1. ÉTAT DE LIAISON SATELLITE & POINT DE SITUATION QG (CAMILLE ROUSSEL) -->
+        <article class="card risk-card is-ok sc-col-wide" id="sc-link-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">LIAISON QG · CENTRE DE CONTRÔLE</span>
+              <h3 id="sc-link-title">Liaison Star Command Nominale</h3>
+            </div>
+            <span class="badge" id="sc-link-badge">CONNECTÉ · SAT 4/4</span>
+          </div>
+
+          <p class="risk-advice" id="sc-link-sub">
+            Latence : 420 ms · Opératrice QG : Camille Roussel · Flux temps réel actif
+          </p>
+
+          <div class="sc-link-controls">
+            <div class="choice-row">
+              <button type="button" class="choice-btn is-active" data-sc-link="online">🟢 Nominal</button>
+              <button type="button" class="choice-btn" data-sc-link="degraded">🟠 Dégradé</button>
+              <button type="button" class="choice-btn" data-sc-link="offline">🔴 Hors-ligne</button>
+            </div>
+          </div>
+
+          <!-- Demande de point de situation (Camille Roussel) -->
+          <div class="hq-checkin-row">
+            <span class="hq-meta" id="hq-checkin-last">Dernier point QG : Aucun check-in récent</span>
+            <button id="btn-hq-request-checkin" class="btn-tactical" type="button">
+              📡 Demander point de situation
+            </button>
+          </div>
+
+          <!-- Bandeau de réponse rapide 1-tap pour Marc Delaunay -->
+          <div id="hq-checkin-banner" class="hq-banner" hidden>
+            <p class="hq-banner-title">📢 STAR COMMAND (C. ROUSSEL) DEMANDE VOTRE STATUT :</p>
+            <div class="choice-row">
+              <button type="button" class="btn-tactical btn-ok" data-hq-reply="ok">✅ Tout va bien</button>
+              <button type="button" class="btn-tactical" data-hq-reply="fatigue">⚠ Fatigue</button>
+              <button type="button" class="btn-tactical btn-danger" data-hq-reply="help">🆘 Besoin aide</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. MONITORING TÉLÉ-ASSISTANCE VIE & VIGILANCE -->
+        <article class="card risk-card is-warn sc-col-half" id="sc-vital-card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">BIOMÉTRIE & ACTIVITÉ · MARC DELAUNAY</span>
+              <h3>Vigilance en direct</h3>
+            </div>
+            <span class="badge" id="sc-vigilance-badge">FATIGUE DÉTECTÉE</span>
+          </div>
+
+          <div class="physio-grid" aria-label="Constantes de vigilance">
+            <div class="mini-stat">
+              <span class="mini-stat-label">POULS</span>
+              <strong class="mini-stat-val" id="sc-hr">118 bpm</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">HYDRAT.</span>
+              <strong class="mini-stat-val" id="sc-hydro">56%</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">ALLURE</span>
+              <strong class="mini-stat-val" id="sc-pace">4.2 km/h</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">RÉACTION</span>
+              <strong class="mini-stat-val" id="sc-react">315 ms</strong>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">ALLURE DÉTECTÉE : <strong id="sc-activity-label">Marche raid</strong></span>
+            <div class="choice-row choice-row-4">
+              <button type="button" class="choice-btn" data-sc-activity="rest">Repos</button>
+              <button type="button" class="choice-btn is-active" data-sc-activity="walk">Marche</button>
+              <button type="button" class="choice-btn" data-sc-activity="run">Course</button>
+              <button type="button" class="choice-btn" data-sc-activity="immobile">Immobile</button>
+            </div>
+          </div>
+
+          <button id="btn-reaction-test" class="btn-tactical btn-primary btn-full" type="button">
+            ⚡ Tester mon temps de réaction
+          </button>
+        </article>
+
+        <!-- 3. DÉTECTEUR "HOMME MORT" AUTOMATIQUE -->
+        <article class="card risk-card is-ok sc-col-half" id="deadman-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">SÉCURITÉ PASSIVE · ZÉRO INTERVENTION</span>
+              <h3>Détecteur « Homme mort »</h3>
+            </div>
+            <span class="badge" id="dm-state-badge">VEILLE ACTIVE</span>
+          </div>
+
+          <div class="dm-meter-row">
+            <div class="dm-timer-box">
+              <span class="mini-stat-label">AVANT VÉRIF.</span>
+              <strong id="dm-countdown">20 s</strong>
+            </div>
+            <div class="dm-bar-col">
+              <div class="progress-track">
+                <div class="progress-fill dm-fill" id="dm-progress-fill" style="width: 100%;"></div>
+              </div>
+              <p class="dm-meta" id="dm-last-input">Dernier signe de vie : il y a 0 s</p>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">DÉLAI D'INACTIVITÉ AVANT CONTRÔLE</span>
+            <div class="choice-row">
+              <button type="button" class="choice-btn is-active" data-dm-timeout="20">20 s (Démo)</button>
+              <button type="button" class="choice-btn" data-dm-timeout="60">60 s</button>
+              <button type="button" class="choice-btn" data-dm-timeout="300">5 min</button>
+            </div>
+          </div>
+
+          <div class="quick-actions-row">
+            <button id="btn-dm-toggle" class="btn-tactical" type="button">⏸ Mettre en pause</button>
+            <button id="btn-dm-imu" class="btn-tactical" type="button">📱 Activer capteur IMU</button>
+          </div>
+
+          <button id="btn-dm-simulate" class="btn-tactical btn-danger btn-full" type="button">
+            🚨 Simuler perte de conscience (test Homme mort)
+          </button>
+        </article>
+
+        <!-- 4. CONSOLE TÉLÉMÉTRIE QG & EXPORTS SCIENTIFIQUES -->
+        <article class="card sc-col-wide">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">HISTORIQUE HORODATÉ NON MODIFIABLE</span>
+              <h3>Flux de Télémétrie Star Command</h3>
+            </div>
+            <span class="badge" id="sc-total-packets">1 paquet</span>
+          </div>
+
+          <div class="sc-stream-bar">
+            <span class="sc-buffer-pill">Tampon hors-ligne : <strong id="sc-buffer-count">0 en attente</strong></span>
+            <div class="sc-stream-btns">
+              <button id="btn-sc-stream-toggle" class="link-btn" type="button">⏸ Pause flux 10s</button>
+              <button id="btn-sc-force-send" class="link-btn" type="button">⚡ Forcer envoi</button>
+            </div>
+          </div>
+
+          <!-- Filtres hiérarchisés par gravité -->
+          <div class="filter-strip" role="group" aria-label="Filtrer par gravité">
+            <button type="button" class="filter-chip is-active" data-sc-filter="all">Tous</button>
+            <button type="button" class="filter-chip" data-sc-filter="critical">Critique / SOS</button>
+            <button type="button" class="filter-chip" data-sc-filter="warn">Vigilance</button>
+            <button type="button" class="filter-chip" data-sc-filter="info">Info</button>
+          </div>
+
+          <!-- Exports QG (PDF) & Recherche (CSV / JSON) -->
+          <div class="export-row">
+            <button id="btn-export-pdf" class="btn-tactical" type="button">📄 Export PDF (QG)</button>
+            <button id="btn-export-csv" class="btn-tactical" type="button">📊 Export CSV</button>
+            <button id="btn-export-json" class="btn-tactical" type="button">🧬 Export JSON</button>
+          </div>
+
+          <!-- Flux des paquets -->
+          <div class="telemetry-feed" id="sc-telemetry-list" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <!-- =====================================================
+           ÉCRAN 5 : POSTE STANDARDISTE · RÉGULATION & EXTRACTION (ÉTAPE 9)
+           ===================================================== -->
+      <section
+        id="screen-dispatcher"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-dispatcher"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 05 · RÉGULATION & EXTRACTION</span>
+          <h2>Poste Standardiste</h2>
+        </div>
+
+        <!-- 1. INCIDENT ACTIF -->
+        <article class="card risk-card is-ok dp-wide" id="dp-incident-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">POSTE : CAMILLE ROUSSEL · QG STAR COMMAND</span>
+              <h3 id="dp-incident-title">Veille standardiste</h3>
+            </div>
+            <span class="badge" id="dp-incident-badge">AUCUN INCIDENT</span>
+          </div>
+
+          <div class="dp-vitals" aria-label="Situation de l'explorateur en direct">
+            <div class="mini-stat"><span class="mini-stat-label">POULS</span><strong class="mini-stat-val" id="dp-vit-hr">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">TEMP. CORPS</span><strong class="mini-stat-val" id="dp-vit-temp">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">HYDRAT.</span><strong class="mini-stat-val" id="dp-vit-hydro">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">LIAISON QG</span><strong class="mini-stat-val" id="dp-vit-link">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">POSITION</span><strong class="mini-stat-val" id="dp-vit-gps">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">HÉLISURFACE</span><strong class="mini-stat-val" id="dp-vit-heli">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">QRX16</span><strong class="mini-stat-val" id="dp-vit-qrx">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">ETA / PROGRESSION</span><strong class="mini-stat-val" id="dp-vit-eta">-</strong></div>
+          </div>
+
+          <div id="dp-open-box">
+            <span class="dp-block-label">Ouvrir un incident (l'alerte SOS et « Besoin d'aide » en ouvrent un automatiquement)</span>
+            <div class="dp-open-grid">
+              <button type="button" class="btn-tactical btn-danger-solid" data-dp-open="vital">🩸 Blessure vitale / malaise</button>
+              <button type="button" class="btn-tactical btn-danger-solid" data-dp-open="heat">🔥 Coup de chaleur</button>
+              <button type="button" class="btn-tactical" data-dp-open="extraction">🚁 Extraction demandée</button>
+              <button type="button" class="btn-tactical" data-dp-open="assist">🆘 Demande d'assistance</button>
+            </div>
+          </div>
+
+          <div id="dp-live-box" hidden>
+            <div class="dp-live-head">
+              <span class="dp-block-label">Avancement</span>
+              <span class="dp-elapsed" id="dp-elapsed">T+00:00</span>
+            </div>
+            <ol class="dp-stepper" id="dp-stepper"></ol>
+            <div class="quick-actions-row">
+              <button id="btn-dp-next" class="btn-tactical btn-primary" type="button">Valider l'étape suivante</button>
+              <button id="btn-dp-close" class="btn-tactical" type="button">Clôturer l'incident</button>
+            </div>
+
+            <div class="dp-team">
+              <span class="dp-block-label">Équipe d'extraction (pilote)</span>
+              <p class="dp-team-status" id="dp-team-status">Équipe non alertée</p>
+              <div class="dp-request" id="dp-request" role="alert" hidden>
+                <strong id="dp-request-text">Le pilote demande une autorisation.</strong>
+                <div class="dp-request-actions">
+                  <button id="btn-dp-grant" class="btn-tactical btn-primary" type="button">✅ Autoriser</button>
+                  <button id="btn-dp-deny" class="btn-tactical btn-danger-solid" type="button">⛔ Refuser</button>
+                </div>
+              </div>
+              <p class="dp-divert" id="dp-divert" role="alert" hidden></p>
+              <button id="btn-dp-alert-team" class="btn-tactical btn-danger-solid btn-full" type="button">🚁 Alerter l'équipe d'extraction</button>
+              <span class="dp-block-label">Autonomie du pilote</span>
+              <div class="dp-autonomy" id="dp-autonomy"></div>
+              <p class="dp-disclaimer">« Autonome » : le pilote décide, le QG est informé et tout est journalisé. « Validation QG » : le pilote doit obtenir votre autorisation avant la manœuvre. Le déroutement de sécurité reste toujours une décision du pilote.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 1b. SUIVI DU TRAJET DU PILOTE -->
+        <article class="card dp-wide" id="dp-track-card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">SUIVI DE L'ÉQUIPE D'EXTRACTION</span>
+              <h3>Trajet du pilote</h3>
+            </div>
+            <span class="badge" id="dp-trk-badge">—</span>
+          </div>
+          <p class="dp-trk-alert" id="dp-trk-alert" role="alert" hidden></p>
+          <div class="dp-trk-wrap">
+            <div class="dp-trk-map">
+              <canvas id="dp-trk-canvas" role="img" aria-label="Carte du trajet de l'hélicoptère : base, hélisurface, hôpital, patient" hidden></canvas>
+              <p class="dp-trk-empty" id="dp-trk-empty">Le trajet s'affiche dès que le pilote a accepté la mission.</p>
+            </div>
+            <div class="dp-trk-stats">
+              <div class="mini-stat"><span class="mini-stat-label">POSITION</span><strong class="mini-stat-val" id="dp-trk-pos">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">VITESSE · CAP</span><strong class="mini-stat-val" id="dp-trk-spd">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">DISTANCE RESTANTE</span><strong class="mini-stat-val" id="dp-trk-dist">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">ARRIVÉE (CALCULÉE)</span><strong class="mini-stat-val" id="dp-trk-eta">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">DERNIÈRE POSITION</span><strong class="mini-stat-val" id="dp-trk-age">—</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. ACTIONS DE RÉGULATION -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">ACTIONS À DISTANCE</span>
+              <h3>Régulation & extraction</h3>
+            </div>
+          </div>
+          <div class="dp-action-grid">
+            <button type="button" class="btn-tactical btn-danger-solid" data-dp-qrx="extract-heli">🚁 QrX16 → Hélisurface</button>
+            <button type="button" class="btn-tactical btn-danger-solid" data-dp-qrx="extract-camp">⛺ QrX16 → Camp</button>
+            <button type="button" class="btn-tactical" data-dp-qrx="recall">📍 Rappeler QrX16</button>
+            <button type="button" class="btn-tactical" data-dp-qrx="hold">⏸ Arrêter QrX16</button>
+            <button id="btn-dp-checkin" class="btn-tactical" type="button">📡 Demander point de situation</button>
+            <button id="btn-dp-brief" class="btn-tactical btn-primary" type="button">📋 Copier le dossier d'extraction</button>
+            <a class="btn-tactical" href="pilot.html" target="_blank" rel="noopener">🧑‍✈️ Ouvrir la vue pilote</a>
+          </div>
+        </article>
+
+        <!-- 3. PROTOCOLE -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">CHECK-LIST DE RÉGULATION</span>
+              <h3>Protocole de l'incident</h3>
+            </div>
+            <span class="badge" id="dp-protocol-badge">-</span>
+          </div>
+          <div id="dp-protocol-list"></div>
+          <p class="dp-disclaimer">Aide à la décision de démonstration : à valider par le médecin de mission.</p>
+        </article>
+
+        <!-- 4. MESSAGERIE QG ↔ EXPLORATEUR -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">CANAL QG → EXPLORATEUR</span>
+              <h3>Messages</h3>
+            </div>
+          </div>
+          <div class="dp-quick-msgs" id="dp-quick-msgs"></div>
+          <form class="dp-msg-form" id="dp-msg-form">
+            <input type="text" id="dp-msg-input" class="tactical-input" maxlength="140" placeholder="Message libre à l'explorateur" aria-label="Message libre à l'explorateur" />
+            <button type="submit" class="btn-tactical btn-primary">Envoyer</button>
+          </form>
+          <div class="dp-msg-list" id="dp-msg-list" aria-live="polite"></div>
+        </article>
+
+        <!-- 5. JOURNAL D'INCIDENT -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">HISTORIQUE HORODATÉ NON MODIFIABLE</span>
+              <h3>Journal d'incident</h3>
+            </div>
+            <span class="badge" id="dp-timeline-badge">vide</span>
+          </div>
+          <div class="dp-timeline" id="dp-timeline"></div>
+          <button id="btn-dp-export" class="btn-tactical btn-full" type="button">🧬 Exporter l'incident (JSON)</button>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- NAVIGATION BASSE (MOBILE) / BARRE LATÉRALE (PC) -->
+    <nav class="bottom-nav" role="tablist" aria-label="Navigation principale">
+      <button
+        id="tab-cockpit"
+        class="nav-btn is-active"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="screen-cockpit"
+        data-target="cockpit"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 3"></path>
+          <path d="M12 3v2M21 12h-2M12 21v-2M5 12H3"></path>
+        </svg>
+        <span class="nav-label">Cockpit</span>
+      </button>
+
+      <button
+        id="tab-checklist"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-checklist"
+        data-target="checklist"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+          <path d="M8 9l2 2 4-4"></path>
+          <path d="M8 15h8"></path>
+        </svg>
+        <span class="nav-label">Check-list</span>
+      </button>
+
+      <button
+        id="tab-robots"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-robots"
+        data-target="robots"
+      >
+        <span id="robots-nav-badge" class="nav-alert-dot" hidden aria-label="Alerte robot active"></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="4" y="7" width="16" height="11" rx="2"></rect>
+          <path d="M12 7V3"></path>
+          <circle cx="12" cy="2.5" r="1"></circle>
+          <circle cx="9" cy="12.5" r="1.5"></circle>
+          <circle cx="15" cy="12.5" r="1.5"></circle>
+          <path d="M6 18v2M18 18v2"></path>
+        </svg>
+        <span class="nav-label">Robots</span>
+      </button>
+
+      <button
+        id="tab-starcommand"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-starcommand"
+        data-target="starcommand"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+          <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+          <circle cx="12" cy="12" r="2"></circle>
+          <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+          <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"></path>
+        </svg>
+        <span class="nav-label">Star Cmd</span>
+      </button>
+
+      <button
+        id="tab-dispatcher"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-dispatcher"
+        data-target="dispatcher"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2"></path>
+          <rect x="2.5" y="14" width="4" height="6" rx="1.5"></rect>
+          <rect x="17.5" y="14" width="4" height="6" rx="1.5"></rect>
+          <path d="M19.5 20c0 1.5-2 2-5 2"></path>
+        </svg>
+        <span class="nav-label">Standard</span>
+      </button>
+    </nav>
+
+    <!-- MODALE PLEIN ÉCRAN : VÉRIFICATION DE CONSCIENCE (HOMME MORT / SOS) -->
+    <div
+      id="deadman-modal"
+      class="deadman-overlay"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="dm-modal-title"
+      hidden
+    >
+      <div class="deadman-dialog">
+        <span class="dm-modal-kicker" id="dm-modal-kicker">DÉTECTEUR HOMME MORT · VÉRIFICATION</span>
+        <h2 id="dm-modal-title">MARC, ÊTES-VOUS CONSCIENT ?</h2>
+        <div class="dm-modal-clock" id="dm-modal-countdown">15 s</div>
+        <p class="dm-modal-desc" id="dm-modal-desc">
+          Inactivité anormale détectée. Sans validation avant zéro, l'alerte vitale Star Command et l'extraction QrX16 seront lancées automatiquement.
+        </p>
+        <button id="btn-dm-confirm-ok" class="btn-dm-safe" type="button">
+          ✅ JE SUIS OK (ANNULER)
+        </button>
+      </div>
+    </div>
+
+    <!-- MODALE SCANNER CAMÉRA & BRIEFING VOCAL (ÉTAPE 6) -->
+    <div
+      id="scanner-modal"
+      class="scanner-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="scanner-modal-title"
+      hidden
+    >
+      <div class="scanner-dialog">
+        <div class="scanner-header">
+          <div>
+            <span class="mini-kicker">MODULE 06 · CAPTEURS SMARTPHONE</span>
+            <h2 id="scanner-modal-title">Scanner Optique & Voix</h2>
+          </div>
+          <div class="scanner-head-actions">
+            <span class="badge is-warn" id="scanner-source-badge">INITIALISATION...</span>
+            <button
+              id="btn-close-scanner"
+              class="action-pill"
+              type="button"
+              aria-label="Fermer le scanner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Bascule Matériel / Environnement -->
+        <div class="choice-row">
+          <button type="button" class="choice-btn is-active" data-scan-mode="gear">
+            🔧 Scanner Matériel
+          </button>
+          <button type="button" class="choice-btn" data-scan-mode="env">
+            🏜️ Env. & Faune
+          </button>
+        </div>
+
+        <!-- Viseur Caméra réelle / Fallback Canvas simulé -->
+        <div class="scanner-viewport" id="scanner-viewport">
+          <video id="scanner-video" autoplay playsinline muted hidden></video>
+          <canvas id="scanner-sim-canvas" width="640" height="360" hidden></canvas>
+
+          <div class="scanner-hud" aria-hidden="true">
+            <span class="hud-corner tl"></span>
+            <span class="hud-corner tr"></span>
+            <span class="hud-corner bl"></span>
+            <span class="hud-corner br"></span>
+            <div class="scanner-laser"></div>
+            <span class="scanner-reticle-label" id="scanner-reticle-label">
+              MODE MATÉRIEL · RFID / DIAGNOSTIC
+            </span>
+          </div>
+        </div>
+
+        <p id="scanner-fallback-note" class="scanner-note" hidden></p>
+
+        <!-- Contrôles flux & cible de démonstration -->
+        <div class="scanner-controls-bar">
+          <select id="scanner-target-select" class="scanner-select" aria-label="Cible d'analyse">
+            <option value="auto">Détection automatique (cycle démo)</option>
+          </select>
+          <button id="btn-scanner-flip" class="btn-tactical" type="button" title="Changer de caméra">
+            🔄 Caméra
+          </button>
+          <button id="btn-scanner-toggle-feed" class="btn-tactical" type="button" title="Basculer réel / simulé">
+            🛰️ Réel / Simulé
+          </button>
+        </div>
+
+        <!-- Actions principales -->
+        <div class="quick-actions-row">
+          <button id="btn-run-scan" class="btn-tactical btn-primary" type="button">
+            🔍 Lancer l'analyse
+          </button>
+          <button id="btn-scanner-snapshot" class="btn-tactical" type="button">
+            📸 Capturer cliché
+          </button>
+        </div>
+
+        <!-- Résultat du dernier scan -->
+        <article id="scanner-result-card" class="card risk-card is-ok scanner-result" hidden>
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker" id="scan-res-code">RFID · --:--:--</span>
+              <h3 id="scan-res-name">Aucun scan</h3>
+            </div>
+            <span class="badge" id="scan-res-status">PRÊT</span>
+          </div>
+          <p class="scanner-res-meta" id="scan-res-meta"></p>
+          <p class="risk-advice" id="scan-res-advice"></p>
+          <button id="btn-scan-replay-voice" class="link-btn" type="button">
+            🗣️ Relire ce diagnostic à voix haute
+          </button>
+        </article>
+
+        <!-- Test synthèse vocale complet -->
+        <button id="btn-voice-briefing" class="btn-tactical btn-full" type="button">
+          🗣️ Lire le briefing vocal complet (constantes & météo)
+        </button>
+      </div>
+    </div>
+    <!-- BANDEAU D'ALERTE CRITIQUE UNIVERSEL (ÉTAPE 7) -->
+    <aside
+      id="crisis-banner"
+      class="crisis-banner is-danger"
+      role="alert"
+      aria-live="assertive"
+      hidden
+    >
+      <div class="crisis-banner-body">
+        <span class="crisis-banner-kicker" id="crisis-banner-kicker">ALERTE CRITIQUE</span>
+        <strong class="crisis-banner-title" id="crisis-banner-title">Incident détecté</strong>
+        <p class="crisis-banner-detail" id="crisis-banner-detail"></p>
+      </div>
+      <div class="crisis-banner-actions">
+        <button id="btn-crisis-banner-action" class="btn-tactical btn-primary" type="button" hidden>
+          Action
+        </button>
+        <button
+          id="btn-crisis-banner-close"
+          class="action-pill"
+          type="button"
+          aria-label="Fermer l'alerte"
+        >
+          ✕ Acquitter
+        </button>
+      </div>
+    </aside>
+
+    <!-- TIROIR SIMULATEUR DE CRISE / MODE DÉMO (ÉTAPE 7) -->
+    <div
+      id="demo-drawer"
+      class="demo-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="demo-drawer-title"
+      hidden
+    >
+      <div class="demo-panel">
+        <div class="demo-header">
+          <div>
+            <span class="mini-kicker">MODE DÉMO · PRÉSENTATION JURY (SHIFT+D)</span>
+            <h2 id="demo-drawer-title">Simulateur de Crise</h2>
+          </div>
+          <div class="demo-head-right">
+            <span class="badge badge-ok" id="demo-active-badge">PRÊT POUR DÉMO</span>
+            <button
+              id="btn-close-demo"
+              class="action-pill"
+              type="button"
+              aria-label="Fermer le simulateur"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div class="demo-options-bar">
+          <label class="demo-toggle">
+            <input type="checkbox" id="demo-opt-autonav" checked />
+            <span>Ouvrir l'écran concerné</span>
+          </label>
+          <label class="demo-toggle">
+            <input type="checkbox" id="demo-opt-sound" checked />
+            <span>Alarmes audio & voix</span>
+          </label>
+        </div>
+
+        <div class="demo-section-label">Scénarios critiques du sujet (1 clic)</div>
+
+        <div class="demo-scenario-grid">
+          <button type="button" class="demo-card is-danger" data-crisis-id="heatstroke">
+            <span class="demo-card-icon" aria-hidden="true">🔥</span>
+            <span class="demo-card-text">
+              <strong>Pic à +70 °C / Coup de chaleur</strong>
+              <small>Sol +70 °C, air 47 °C, hydrat. 42 % → Départ Raid interdit</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-danger" data-crisis-id="snake">
+            <span class="demo-card-icon" aria-hidden="true">🐍</span>
+            <span class="demo-card-text">
+              <strong>CH2019 détecte un serpent</strong>
+              <small>Alerte périmètre sas Nord + sirène, vibration & voix</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-warn" data-crisis-id="storm">
+            <span class="demo-card-icon" aria-hidden="true">⛈️</span>
+            <span class="demo-card-text">
+              <strong>Orage imminent (&lt; 15 min)</strong>
+              <small>Rafales 74 km/h, foudre & sécurisation du camp</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-danger" data-crisis-id="unconscious">
+            <span class="demo-card-icon" aria-hidden="true">🚨</span>
+            <span class="demo-card-text">
+              <strong>Perte de conscience (Homme mort)</strong>
+              <small>Pré-alerte 15 s → Escalade Star Command + QrX16</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-danger" data-crisis-id="sosInstant">
+            <span class="demo-card-icon" aria-hidden="true">🆘</span>
+            <span class="demo-card-text">
+              <strong>SOS immédiat + Extraction QrX16</strong>
+              <small>Bypass compte à rebours → Alerte QG & rappel mule</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-warn" data-crisis-id="gearFault">
+            <span class="demo-card-icon" aria-hidden="true">📦</span>
+            <span class="demo-card-text">
+              <strong>Paquetage Raid défaillant</strong>
+              <small>4 anomalies (eau, balise, VHF, solaire) → Blocage NO-GO</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-warn" data-crisis-id="satOutage">
+            <span class="demo-card-icon" aria-hidden="true">📡</span>
+            <span class="demo-card-text">
+              <strong>Coupure Satellite (Tampon QG)</strong>
+              <small>Liaison 0/4 → Mise en tampon locale + resynchronisation</small>
+            </span>
+          </button>
+
+          <button type="button" class="demo-card is-ok" data-crisis-id="resetNominal">
+            <span class="demo-card-icon" aria-hidden="true">🌅</span>
+            <span class="demo-card-text">
+              <strong>Retour au calme (Aube 05h30)</strong>
+              <small>Lève toutes les alertes · Tout passe au vert (Nominal)</small>
+            </span>
+          </button>
+        </div>
+
+        <p class="demo-footer-note" id="demo-history-line">
+          Aucun scénario déclenché dans cette session.
+        </p>
+      </div>
+    </div>
+
+    <!-- MESSAGE DU QG VISIBLE PARTOUT (ÉTAPE 9) -->
+    <aside id="dispatch-msg-banner" class="dispatch-msg-banner" role="alert" aria-live="assertive" hidden>
+      <span class="dispatch-msg-from">MESSAGE STAR COMMAND (C. ROUSSEL)</span>
+      <p class="dispatch-msg-text" id="dispatch-msg-text"></p>
+      <div class="dispatch-msg-actions">
+        <button type="button" class="btn-tactical btn-ok" data-dp-reply="ok">✅ Reçu</button>
+        <button type="button" class="btn-tactical btn-danger" data-dp-reply="help">🆘 Besoin d'aide</button>
+      </div>
+    </aside>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  </div>
+</body>
+</html>

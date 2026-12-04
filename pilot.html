@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NAMIB-OS — Vue Pilote d'extraction</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pilot.css" />
+  <script src="pilot.js" defer></script>
+</head>
+<body>
+  <div class="pl-shell">
+
+    <!-- ZONE A : MISSION + PROCHAINE ACTION (toujours visible en haut) -->
+    <header class="pl-top">
+      <div class="pl-top-row">
+        <div>
+          <span class="pl-mission" id="pl-mission">Aucune mission</span>
+          <span class="pl-prio" id="pl-prio" hidden></span>
+        </div>
+        <div class="pl-top-right">
+          <span class="pl-elapsed" id="pl-elapsed" aria-label="Temps écoulé depuis l'ouverture">T+00:00</span>
+          <button id="pl-theme" class="action-pill" type="button" aria-label="Basculer Nuit / Soleil">☀️</button>
+        </div>
+      </div>
+
+      <p class="pl-stale" id="pl-stale" role="alert" hidden></p>
+
+      <div class="pl-state">
+        <h1 class="pl-state-title" id="pl-state-title">En attente d'une mission</h1>
+        <p class="pl-state-sub" id="pl-state-sub">Cette vue s'active quand le QG alerte l'équipe d'extraction.</p>
+      </div>
+
+      <div class="pl-eta-pick" id="pl-eta-pick" role="group" aria-label="ETA annoncé au QG" hidden>
+        <span class="pl-label">ETA vers la zone</span>
+        <div class="pl-eta-chips">
+          <button type="button" class="choice-btn" data-pl-eta="10">10 min</button>
+          <button type="button" class="choice-btn is-active" data-pl-eta="20">20 min</button>
+          <button type="button" class="choice-btn" data-pl-eta="30">30 min</button>
+          <button type="button" class="choice-btn" data-pl-eta="45">45 min</button>
+        </div>
+      </div>
+
+      <div class="pl-actions">
+        <button id="btn-pl-next" class="pl-next" type="button" disabled>En attente</button>
+        <button id="btn-pl-decline" class="btn-tactical" type="button" hidden>Indisponible</button>
+      </div>
+      <p class="pl-pending" id="pl-pending" hidden>Envoyé : en attente de confirmation du QG…</p>
+      <p class="pl-clear" id="pl-clear" hidden></p>
+    </header>
+
+    <main class="pl-main" id="pl-main">
+
+      <!-- ZONE B : TROIS CHIFFRES CLÉS -->
+      <section class="pl-keys" aria-label="Chiffres clés">
+        <div class="pl-key">
+          <span class="pl-label">Arrivée sur zone</span>
+          <strong class="pl-key-val" id="pl-k-eta">-</strong>
+          <small id="pl-k-eta-sub">ETA annoncé</small>
+        </div>
+        <div class="pl-key">
+          <span class="pl-label">Patient → hélisurface</span>
+          <strong class="pl-key-val" id="pl-k-dist">-</strong>
+          <small id="pl-k-dist-sub">distance</small>
+        </div>
+        <div class="pl-key">
+          <span class="pl-label">Patient prêt dans</span>
+          <strong class="pl-key-val" id="pl-k-qrx">-</strong>
+          <small id="pl-k-qrx-sub">QrX16</small>
+        </div>
+      </section>
+
+      <!-- ZONE C : DANGERS -->
+      <section class="pl-card" aria-live="polite">
+        <h2 class="pl-h">Dangers signalés</h2>
+        <ul class="pl-hazards" id="pl-hazards"></ul>
+      </section>
+
+      <!-- ZONE D : PATIENT -->
+      <section class="pl-card">
+        <h2 class="pl-h">Patient · <span id="pl-incident-label">-</span></h2>
+        <div class="pl-grid">
+          <div class="mini-stat"><span class="mini-stat-label">RÉPONSE</span><strong class="mini-stat-val" id="pl-pt-resp">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">POULS</span><strong class="mini-stat-val" id="pl-pt-hr">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">TEMP. CORPS</span><strong class="mini-stat-val" id="pl-pt-temp">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">HYDRAT.</span><strong class="mini-stat-val" id="pl-pt-hydro">-</strong></div>
+        </div>
+        <p class="pl-note" id="pl-protocol">-</p>
+      </section>
+
+      <!-- ZONE E : ZONE DE POSER & MÉTÉO -->
+      <section class="pl-card">
+        <h2 class="pl-h">Zone de poser & météo</h2>
+        <div class="pl-grid">
+          <div class="mini-stat pl-wide"><span class="mini-stat-label">HÉLISURFACE (SIMULÉE)</span><strong class="mini-stat-val" id="pl-lz-coord">-</strong></div>
+          <div class="mini-stat pl-wide"><span class="mini-stat-label">PATIENT</span><strong class="mini-stat-val" id="pl-pt-coord">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">VENT</span><strong class="mini-stat-val" id="pl-w-wind">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">AIR</span><strong class="mini-stat-val" id="pl-w-air">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">SOL</span><strong class="mini-stat-val" id="pl-w-ground">-</strong></div>
+          <div class="mini-stat"><span class="mini-stat-label">HYGRO</span><strong class="mini-stat-val" id="pl-w-hum">-</strong></div>
+        </div>
+        <button id="btn-pl-copy" class="btn-tactical btn-full" type="button">📋 Copier les coordonnées</button>
+      </section>
+
+      <!-- ZONE F : MESSAGES DU QG -->
+      <section class="pl-card" aria-live="polite">
+        <h2 class="pl-h">Messages du QG</h2>
+        <div class="pl-msgs" id="pl-msgs"></div>
+      </section>
+
+      <!-- ZONE H : AUTONOMIE ACCORDÉE PAR LE QG -->
+      <section class="pl-card" aria-live="polite">
+        <h2 class="pl-h">Autonomie accordée</h2>
+        <ul class="pl-hazards" id="pl-autonomy"></ul>
+      </section>
+
+      <!-- ZONE I : SUIVI DE POSITION & DÉROUTEMENT -->
+      <section class="pl-card">
+        <h2 class="pl-h">Suivi & déroutement</h2>
+        <label class="pl-label" for="pl-track-mode">Position partagée avec le QG</label>
+        <select id="pl-track-mode" class="pl-select">
+          <option value="sim10">Simulation (démo ×10)</option>
+          <option value="sim1">Simulation (temps réel)</option>
+          <option value="gps">GPS de l'appareil</option>
+        </select>
+        <p class="pl-note" id="pl-track-info">En attente de mission.</p>
+
+        <div id="pl-divert-box" hidden>
+          <span class="pl-label pl-gap">Déroutement (décision du pilote, sans validation)</span>
+          <div class="pl-divert-chips" id="pl-divert-chips">
+            <button type="button" class="btn-tactical" data-pl-divert="weather">Météo</button>
+            <button type="button" class="btn-tactical" data-pl-divert="ground">Danger au sol</button>
+            <button type="button" class="btn-tactical" data-pl-divert="tech">Technique</button>
+            <button type="button" class="btn-tactical" data-pl-divert="other">Autre</button>
+          </div>
+          <div id="pl-divert-active" hidden>
+            <p class="pl-stale" id="pl-divert-text"></p>
+            <button id="btn-pl-divert-clear" class="btn-tactical btn-full" type="button">Reprendre la mission</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONE G : DOSSIER COMPLET -->
+      <details class="pl-card pl-brief">
+        <summary>Dossier d'extraction complet</summary>
+        <pre id="pl-brief"></pre>
+      </details>
+
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
