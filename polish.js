@@ -79,7 +79,7 @@
       });
     });
 
-    // Raccourcis rapides clavier (Alt+1..4, Alt+T thème, Alt+V voix)
+    // Raccourcis rapides clavier (Alt+1..5, Alt+T thème, Alt+V voix)
     document.addEventListener("keydown", (e) => {
       const tag = (document.activeElement?.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
@@ -99,7 +99,8 @@
         "1": "tab-cockpit",
         "2": "tab-checklist",
         "3": "tab-robots",
-        "4": "tab-starcommand"
+        "4": "tab-starcommand",
+        "5": "tab-dispatcher"
       };
       if (screenMap[e.key]) {
         e.preventDefault();
@@ -143,14 +144,15 @@
       });
       const duplicateIds = Object.keys(counts).filter((id) => counts[id] > 1);
 
-      const screens = ["screen-cockpit", "screen-checklist", "screen-robots", "screen-starcommand"];
+      const screens = ["screen-cockpit", "screen-checklist", "screen-robots", "screen-starcommand", "screen-dispatcher"];
       const missingScreens = screens.filter((id) => !document.getElementById(id));
 
       const report = {
         modules: {
           NamibSim: Boolean(window.NamibSim),
           StarCommand: Boolean(window.StarCommand),
-          NamibSensors: Boolean(window.NamibSensors)
+          NamibSensors: Boolean(window.NamibSensors),
+          NamibDispatch: Boolean(window.NamibDispatch)
         },
         screensOK: missingScreens.length === 0,
         missingScreens,

@@ -1,0 +1,432 @@
+/* =========================================================
+   NAMIB-OS — Étape 9 : Poste Standardiste
+   Réutilise les variables et composants de style.css (Nuit / Soleil).
+   ========================================================= */
+
+/* Navigation : 5 onglets sur mobile (la sidebar PC reste en colonne) */
+@media (max-width: 1023px) {
+  .bottom-nav {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+}
+
+/* Grille PC : incident en pleine largeur, puis deux colonnes */
+@media (min-width: 1024px) {
+  #screen-dispatcher.is-active {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  #screen-dispatcher .screen-header,
+  #screen-dispatcher .dp-wide {
+    grid-column: span 12;
+  }
+
+  #screen-dispatcher .dp-half {
+    grid-column: span 6;
+  }
+}
+
+#screen-dispatcher .card {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 1024px) {
+  #screen-dispatcher .card {
+    margin-bottom: 0;
+  }
+}
+
+.dp-block-label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.dp-open-grid,
+.dp-action-grid,
+.dp-quick-msgs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .dp-open-grid,
+  .dp-action-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.dp-quick-msgs .btn-tactical {
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 700;
+}
+
+/* Données de situation */
+.dp-vitals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+@media (min-width: 640px) {
+  .dp-vitals {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Avancement de l'incident : une vraie séquence, donc une liste ordonnée */
+.dp-stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.dp-step {
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-color);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.dp-step.is-done {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.dp-step.is-current {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+[data-theme="sun"] .dp-step.is-current {
+  background-color: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+.dp-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.dp-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Protocole */
+.dp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dp-check input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: var(--ok);
+}
+
+.dp-check.is-done {
+  border-color: var(--ok);
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.dp-disclaimer {
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+/* Messagerie & journal */
+.dp-msg-list,
+.dp-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 10px 0;
+}
+
+.dp-msg,
+.dp-tl {
+  padding: 8px 12px;
+  border: var(--border-width) solid var(--border-color);
+  border-left: 5px solid var(--cyan);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+.dp-msg.is-explorer {
+  border-left-color: var(--ok);
+}
+
+.dp-msg.is-help,
+.dp-tl.is-critical {
+  border-left-color: var(--danger);
+}
+
+.dp-msg small,
+.dp-tl small {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dp-msg p,
+.dp-tl p {
+  margin-top: 2px;
+  font-size: 0.86rem;
+  white-space: pre-line;
+}
+
+.dp-msg-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+/* Message du QG visible sur tous les écrans, côté explorateur */
+.dispatch-msg-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 152px;
+  z-index: 170;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--cyan);
+  border-left-width: 6px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-toast);
+}
+
+.dispatch-msg-banner[hidden] {
+  display: none;
+}
+
+.dispatch-msg-from {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.dispatch-msg-text {
+  margin: 4px 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.dispatch-msg-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 1024px) {
+  .dispatch-msg-banner {
+    bottom: 110px;
+    left: 260px;
+    right: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-step,
+  .dp-check {
+    transition: none;
+  }
+}
+
+/* Équipe d'extraction */
+.dp-team {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: var(--border-width) solid var(--border-color);
+}
+
+.dp-team-status {
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+a.btn-tactical {
+  text-decoration: none;
+}
+
+/* ---------- Autonomie du pilote & demandes d'autorisation ---------- */
+.dp-request {
+  margin: 8px 0;
+  padding: 12px;
+  border: 2px solid var(--warn);
+  border-left-width: 6px;
+  border-radius: var(--radius-sm);
+  background-color: var(--warn-soft);
+}
+
+.dp-request strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+
+.dp-request-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dp-divert,
+.dp-trk-alert {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--danger-soft);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.dp-autonomy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dp-auto-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 8px 10px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+@media (min-width: 520px) {
+  .dp-auto-row {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+.dp-auto-name {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.dp-auto-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dp-auto-seg .choice-btn {
+  min-height: 44px;
+  font-size: 0.8rem;
+}
+
+.dp-auto-fixed {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.dp-auto-row.is-fixed {
+  background-color: transparent;
+  border-style: dashed;
+}
+
+/* ---------- Suivi du trajet ---------- */
+.dp-trk-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+@media (min-width: 900px) {
+  .dp-trk-wrap {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+}
+
+.dp-trk-map {
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--radar-bg);
+  overflow: hidden;
+}
+
+.dp-trk-map canvas {
+  display: block;
+  width: 100%;
+}
+
+.dp-trk-map canvas[hidden] {
+  display: none;
+}
+
+.dp-trk-empty {
+  margin: 0;
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dp-trk-empty[hidden] {
+  display: none;
+}
+
+.dp-trk-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.dp-trk-stats .mini-stat:first-child {
+  grid-column: span 2;
+}

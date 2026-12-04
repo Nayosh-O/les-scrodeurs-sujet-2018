@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>NAMIB-OS — Cockpit d'Assistance Explorateur</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="dispatcher.css" />
+  <link rel="stylesheet" href="drones.css" />
   <script src="simulation.js" defer></script>
   <script src="app.js" defer></script>
   <script src="starcommand.js" defer></script>
   <script src="sensors.js" defer></script>
   <script src="demo-simulator.js" defer></script>
+  <script src="dispatcher.js" defer></script>
+  <script src="drones.js" defer></script>
   <script src="polish.js" defer></script>
 </head>
 <body>
@@ -857,6 +861,169 @@
         </article>
       </section>
 
+      <!-- =====================================================
+           ÉCRAN 5 : POSTE STANDARDISTE · RÉGULATION & EXTRACTION (ÉTAPE 9)
+           ===================================================== -->
+      <section
+        id="screen-dispatcher"
+        class="screen"
+        role="tabpanel"
+        aria-labelledby="tab-dispatcher"
+        hidden
+      >
+        <div class="screen-header">
+          <span class="screen-kicker">MODULE 05 · RÉGULATION & EXTRACTION</span>
+          <h2>Poste Standardiste</h2>
+        </div>
+
+        <!-- 1. INCIDENT ACTIF -->
+        <article class="card risk-card is-ok dp-wide" id="dp-incident-card" aria-live="polite">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">POSTE : CAMILLE ROUSSEL · QG STAR COMMAND</span>
+              <h3 id="dp-incident-title">Veille standardiste</h3>
+            </div>
+            <span class="badge" id="dp-incident-badge">AUCUN INCIDENT</span>
+          </div>
+
+          <div class="dp-vitals" aria-label="Situation de l'explorateur en direct">
+            <div class="mini-stat"><span class="mini-stat-label">POULS</span><strong class="mini-stat-val" id="dp-vit-hr">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">TEMP. CORPS</span><strong class="mini-stat-val" id="dp-vit-temp">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">HYDRAT.</span><strong class="mini-stat-val" id="dp-vit-hydro">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">LIAISON QG</span><strong class="mini-stat-val" id="dp-vit-link">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">POSITION</span><strong class="mini-stat-val" id="dp-vit-gps">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">HÉLISURFACE</span><strong class="mini-stat-val" id="dp-vit-heli">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">QRX16</span><strong class="mini-stat-val" id="dp-vit-qrx">-</strong></div>
+            <div class="mini-stat"><span class="mini-stat-label">ETA / PROGRESSION</span><strong class="mini-stat-val" id="dp-vit-eta">-</strong></div>
+          </div>
+
+          <div id="dp-open-box">
+            <span class="dp-block-label">Ouvrir un incident (l'alerte SOS et « Besoin d'aide » en ouvrent un automatiquement)</span>
+            <div class="dp-open-grid">
+              <button type="button" class="btn-tactical btn-danger-solid" data-dp-open="vital">🩸 Blessure vitale / malaise</button>
+              <button type="button" class="btn-tactical btn-danger-solid" data-dp-open="heat">🔥 Coup de chaleur</button>
+              <button type="button" class="btn-tactical" data-dp-open="extraction">🚁 Extraction demandée</button>
+              <button type="button" class="btn-tactical" data-dp-open="assist">🆘 Demande d'assistance</button>
+            </div>
+          </div>
+
+          <div id="dp-live-box" hidden>
+            <div class="dp-live-head">
+              <span class="dp-block-label">Avancement</span>
+              <span class="dp-elapsed" id="dp-elapsed">T+00:00</span>
+            </div>
+            <ol class="dp-stepper" id="dp-stepper"></ol>
+            <div class="quick-actions-row">
+              <button id="btn-dp-next" class="btn-tactical btn-primary" type="button">Valider l'étape suivante</button>
+              <button id="btn-dp-close" class="btn-tactical" type="button">Clôturer l'incident</button>
+            </div>
+
+            <div class="dp-team">
+              <span class="dp-block-label">Équipe d'extraction (pilote)</span>
+              <p class="dp-team-status" id="dp-team-status">Équipe non alertée</p>
+              <div class="dp-request" id="dp-request" role="alert" hidden>
+                <strong id="dp-request-text">Le pilote demande une autorisation.</strong>
+                <div class="dp-request-actions">
+                  <button id="btn-dp-grant" class="btn-tactical btn-primary" type="button">✅ Autoriser</button>
+                  <button id="btn-dp-deny" class="btn-tactical btn-danger-solid" type="button">⛔ Refuser</button>
+                </div>
+              </div>
+              <p class="dp-divert" id="dp-divert" role="alert" hidden></p>
+              <button id="btn-dp-alert-team" class="btn-tactical btn-danger-solid btn-full" type="button">🚁 Alerter l'équipe d'extraction</button>
+              <span class="dp-block-label">Autonomie du pilote</span>
+              <div class="dp-autonomy" id="dp-autonomy"></div>
+              <p class="dp-disclaimer">« Autonome » : le pilote décide, le QG est informé et tout est journalisé. « Validation QG » : le pilote doit obtenir votre autorisation avant la manœuvre. Le déroutement de sécurité reste toujours une décision du pilote.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 1b. SUIVI DU TRAJET DU PILOTE -->
+        <article class="card dp-wide" id="dp-track-card">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">SUIVI DE L'ÉQUIPE D'EXTRACTION</span>
+              <h3>Trajet du pilote</h3>
+            </div>
+            <span class="badge" id="dp-trk-badge">—</span>
+          </div>
+          <p class="dp-trk-alert" id="dp-trk-alert" role="alert" hidden></p>
+          <div class="dp-trk-wrap">
+            <div class="dp-trk-map">
+              <canvas id="dp-trk-canvas" role="img" aria-label="Carte du trajet de l'hélicoptère : base, hélisurface, hôpital, patient" hidden></canvas>
+              <p class="dp-trk-empty" id="dp-trk-empty">Le trajet s'affiche dès que le pilote a accepté la mission.</p>
+            </div>
+            <div class="dp-trk-stats">
+              <div class="mini-stat"><span class="mini-stat-label">POSITION</span><strong class="mini-stat-val" id="dp-trk-pos">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">VITESSE · CAP</span><strong class="mini-stat-val" id="dp-trk-spd">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">DISTANCE RESTANTE</span><strong class="mini-stat-val" id="dp-trk-dist">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">ARRIVÉE (CALCULÉE)</span><strong class="mini-stat-val" id="dp-trk-eta">—</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label">DERNIÈRE POSITION</span><strong class="mini-stat-val" id="dp-trk-age">—</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. ACTIONS DE RÉGULATION -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">ACTIONS À DISTANCE</span>
+              <h3>Régulation & extraction</h3>
+            </div>
+          </div>
+          <div class="dp-action-grid">
+            <button type="button" class="btn-tactical btn-danger-solid" data-dp-qrx="extract-heli">🚁 QrX16 → Hélisurface</button>
+            <button type="button" class="btn-tactical btn-danger-solid" data-dp-qrx="extract-camp">⛺ QrX16 → Camp</button>
+            <button type="button" class="btn-tactical" data-dp-qrx="recall">📍 Rappeler QrX16</button>
+            <button type="button" class="btn-tactical" data-dp-qrx="hold">⏸ Arrêter QrX16</button>
+            <button id="btn-dp-checkin" class="btn-tactical" type="button">📡 Demander point de situation</button>
+            <button id="btn-dp-brief" class="btn-tactical btn-primary" type="button">📋 Copier le dossier d'extraction</button>
+            <a class="btn-tactical" href="pilot.html" target="_blank" rel="noopener">🧑‍✈️ Ouvrir la vue pilote</a>
+          </div>
+        </article>
+
+        <!-- 3. PROTOCOLE -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">CHECK-LIST DE RÉGULATION</span>
+              <h3>Protocole de l'incident</h3>
+            </div>
+            <span class="badge" id="dp-protocol-badge">-</span>
+          </div>
+          <div id="dp-protocol-list"></div>
+          <p class="dp-disclaimer">Aide à la décision de démonstration : à valider par le médecin de mission.</p>
+        </article>
+
+        <!-- 4. MESSAGERIE QG ↔ EXPLORATEUR -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">CANAL QG → EXPLORATEUR</span>
+              <h3>Messages</h3>
+            </div>
+          </div>
+          <div class="dp-quick-msgs" id="dp-quick-msgs"></div>
+          <form class="dp-msg-form" id="dp-msg-form">
+            <input type="text" id="dp-msg-input" class="tactical-input" maxlength="140" placeholder="Message libre à l'explorateur" aria-label="Message libre à l'explorateur" />
+            <button type="submit" class="btn-tactical btn-primary">Envoyer</button>
+          </form>
+          <div class="dp-msg-list" id="dp-msg-list" aria-live="polite"></div>
+        </article>
+
+        <!-- 5. JOURNAL D'INCIDENT -->
+        <article class="card dp-half">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">HISTORIQUE HORODATÉ NON MODIFIABLE</span>
+              <h3>Journal d'incident</h3>
+            </div>
+            <span class="badge" id="dp-timeline-badge">vide</span>
+          </div>
+          <div class="dp-timeline" id="dp-timeline"></div>
+          <button id="btn-dp-export" class="btn-tactical btn-full" type="button">🧬 Exporter l'incident (JSON)</button>
+        </article>
+      </section>
+
     </main>
 
     <!-- NAVIGATION BASSE (MOBILE) / BARRE LATÉRALE (PC) -->
@@ -933,6 +1100,24 @@
           <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"></path>
         </svg>
         <span class="nav-label">Star Cmd</span>
+      </button>
+
+      <button
+        id="tab-dispatcher"
+        class="nav-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="screen-dispatcher"
+        data-target="dispatcher"
+      >
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2"></path>
+          <rect x="2.5" y="14" width="4" height="6" rx="1.5"></rect>
+          <rect x="17.5" y="14" width="4" height="6" rx="1.5"></rect>
+          <path d="M19.5 20c0 1.5-2 2-5 2"></path>
+        </svg>
+        <span class="nav-label">Standard</span>
       </button>
     </nav>
 
@@ -1200,6 +1385,16 @@
         </p>
       </div>
     </div>
+
+    <!-- MESSAGE DU QG VISIBLE PARTOUT (ÉTAPE 9) -->
+    <aside id="dispatch-msg-banner" class="dispatch-msg-banner" role="alert" aria-live="assertive" hidden>
+      <span class="dispatch-msg-from">MESSAGE STAR COMMAND (C. ROUSSEL)</span>
+      <p class="dispatch-msg-text" id="dispatch-msg-text"></p>
+      <div class="dispatch-msg-actions">
+        <button type="button" class="btn-tactical btn-ok" data-dp-reply="ok">✅ Reçu</button>
+        <button type="button" class="btn-tactical btn-danger" data-dp-reply="help">🆘 Besoin d'aide</button>
+      </div>
+    </aside>
 
     <!-- NOTIFICATION TOAST -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

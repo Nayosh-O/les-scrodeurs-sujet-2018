@@ -596,34 +596,6 @@ function drawRadar() {
   ctx.fill();
 }
 
-function animateRadar(timestamp = 0) {
-  if (!document.hidden && window.NamibSim) {
-    const sim = window.NamibSim;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    radarAngle = (radarAngle + (reducedMotion ? 0.006 : 0.025)) % (Math.PI * 2);
-
-    if (sim.gps.moving) {
-      sim.gps.progress += 0.0018;
-      if (sim.gps.progress > 1) sim.gps.progress = 0;
-      if (sim.gps.mode === "sim") {
-        sim.gps.lat = -24.7241 + sim.gps.progress * 0.019;
-        sim.gps.lon = 15.3418 + sim.gps.progress * 0.024;
-      }
-      // Mise à jour DOM plafonnée à 4 fois/seconde (au lieu de 60)
-      if (timestamp - lastGpsDomSync > 250) {
-        lastGpsDomSync = timestamp;
-        renderGpsTelemetry();
-      }
-    }
-
-    if (appState.activeScreen === "cockpit") {
-      drawRadar();
-    }
-  }
-
-  requestAnimationFrame(animateRadar);
-}
-
 function requestRealGps() {
   const sim = window.NamibSim;
   if (sim.gps.mode === "real") {
@@ -1176,22 +1148,28 @@ function renderRobotsScreen() {
 // =========================================================
 // BOUCLE D'ANIMATION UNIFIÉE (RADAR + ROBOTS)
 // =========================================================
-function animateLoop() {
+const FRAME_MS = 1000 / 60;
+let lastStepAt = performance.now();
+let lastHudSync = 0;
+const reduceMotionMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+// Fait avancer le monde simulé de "k" images à 60 Hz (aucun accès DOM, sauf à l'arrivée du QrX16)
+function stepWorld(k) {
   const sim = window.NamibSim;
-  radarAngle = (radarAngle + 0.025) % (Math.PI * 2);
+  const slow = reduceMotionMQ && reduceMotionMQ.matches ? 0.25 : 1;
+  radarAngle = (radarAngle + 0.025 * k * slow) % (Math.PI * 2);
 
   if (sim.gps.moving) {
     sim.gps.extractPos = null;
-    sim.gps.progress += 0.0018;
+    sim.gps.progress += 0.0018 * k;
     if (sim.gps.progress > 1) sim.gps.progress = 0;
     if (sim.gps.mode === "sim") {
       sim.gps.lat = -24.7241 + sim.gps.progress * 0.019;
       sim.gps.lon = 15.3418 + sim.gps.progress * 0.024;
     }
-    renderGpsTelemetry();
   }
 
-  const { extractionFinished } = sim.stepRobots();
+  const { extractionFinished } = sim.stepRobots(k);
   if (extractionFinished) {
     NamibAudio.playConfirm();
     triggerHaptic([30, 50, 30]);
@@ -1201,12 +1179,29 @@ function animateLoop() {
     renderRobotsScreen();
     renderGpsTelemetry();
     showToast(`QrX16 arrivé à destination : ${extractionFinished}`);
-  } else if (
-    sim.robots.qrx16.mode === "extract-camp" ||
-    sim.robots.qrx16.mode === "extract-heli"
-  ) {
-    if (appState.activeScreen === "robots") renderQrx16Card();
-    if (appState.activeScreen === "cockpit") renderGpsTelemetry();
+  }
+}
+
+// Temps réel écoulé -> images équivalentes. Plafonné pour qu'un onglet très longtemps masqué
+// (timers ralentis par le navigateur) ne fasse pas un saut démesuré.
+function advanceWorld() {
+  const now = performance.now();
+  const k = Math.min(3600, Math.max(0, (now - lastStepAt) / FRAME_MS));
+  lastStepAt = now;
+  if (k > 0) stepWorld(k);
+}
+
+function animateLoop(ts) {
+  const sim = window.NamibSim;
+  advanceWorld();
+
+  // DOM : plafonné à 4 mises à jour/seconde au lieu d'une par image (≈ 375 mutations/s avant)
+  if (ts - lastHudSync > 250) {
+    lastHudSync = ts;
+    const extracting =
+      sim.robots.qrx16.mode === "extract-camp" || sim.robots.qrx16.mode === "extract-heli";
+    if (appState.activeScreen === "cockpit" && (sim.gps.moving || extracting)) renderGpsTelemetry();
+    if (appState.activeScreen === "robots" && extracting) renderQrx16Card();
   }
 
   if (appState.activeScreen === "cockpit") {
@@ -1214,7 +1209,9 @@ function animateLoop() {
   } else if (appState.activeScreen === "robots") {
     drawCh2019Radar();
     const sectorEl = document.getElementById("ch-sector");
-    if (sectorEl) sectorEl.textContent = sim.robots.ch2019.sector;
+    if (sectorEl && sectorEl.textContent !== sim.robots.ch2019.sector) {
+      sectorEl.textContent = sim.robots.ch2019.sector;
+    }
   }
 
   requestAnimationFrame(animateLoop);
@@ -1560,5 +1557,13 @@ document.addEventListener("DOMContentLoaded", () => {
   renderRobotsScreen();
   updateMissionClock();
   setInterval(updateMissionClock, 1000);
+  // Onglet masqué : requestAnimationFrame s'arrête, donc la simulation (extraction du QrX16,
+  // marche) gelait pendant qu'on consultait la vue pilote. Ce minuteur la fait continuer.
+  setInterval(() => {
+    if (document.hidden) advanceWorld();
+  }, 500);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) advanceWorld(); // rattrape le temps écoulé sans saut
+  });
   requestAnimationFrame(animateLoop);
 });

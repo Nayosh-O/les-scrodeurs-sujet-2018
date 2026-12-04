@@ -834,7 +834,9 @@ window.NamibSim = {
     this.addRobotLog("ok", active.source, "Alerte acquittée", `${active.title} prise en compte par l'explorateur.`);
   },
 
-  stepRobots() {
+  // k = durée écoulée exprimée en images à 60 Hz (1 = une image). Le résultat ne dépend
+  // plus de la fréquence de l'écran (60/120/144 Hz) ni d'un onglet mis en arrière-plan.
+  stepRobots(k = 1) {
     const qrx = this.robots.qrx16;
     const ch = this.robots.ch2019;
     const me = this.getExplorerRadarPos();
@@ -847,7 +849,7 @@ window.NamibSim = {
     }
 
     if (ch.patrolling) {
-      ch.angle = (ch.angle + 0.018) % (Math.PI * 2);
+      ch.angle = (ch.angle + 0.018 * k) % (Math.PI * 2);
       const deg = ((ch.angle * 180) / Math.PI + 90 + 360) % 360;
       const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
       ch.sector = dirs[Math.round(deg / 45) % 8];
@@ -857,12 +859,14 @@ window.NamibSim = {
     if (qrx.mode === "follow") {
       const targetX = me.x - 0.05;
       const targetY = me.y + 0.04;
-      qrx.x += (targetX - qrx.x) * 0.08;
-      qrx.y += (targetY - qrx.y) * 0.08;
+      const a = 1 - Math.pow(1 - 0.08, k);
+      qrx.x += (targetX - qrx.x) * a;
+      qrx.y += (targetY - qrx.y) * a;
       qrx.distanceM = Math.max(2.0, +(Math.hypot(me.x - qrx.x, me.y - qrx.y) * 55).toFixed(1));
     } else if (qrx.mode === "recall") {
-      qrx.x += (me.x - qrx.x) * 0.1;
-      qrx.y += (me.y - qrx.y) * 0.1;
+      const a = 1 - Math.pow(1 - 0.1, k);
+      qrx.x += (me.x - qrx.x) * a;
+      qrx.y += (me.y - qrx.y) * a;
       qrx.distanceM = +(Math.hypot(me.x - qrx.x, me.y - qrx.y) * 55).toFixed(1);
       if (qrx.distanceM <= 2.4) {
         qrx.mode = "follow";
@@ -871,7 +875,9 @@ window.NamibSim = {
     } else if (qrx.mode === "hold") {
       qrx.distanceM = +(Math.hypot(me.x - qrx.x, me.y - qrx.y) * 2000).toFixed(0);
     } else if (qrx.mode === "extract-camp" || qrx.mode === "extract-heli") {
-      qrx.extractProgress = Math.min(1, qrx.extractProgress + 0.0045);
+      // Étape 11 : le départ attend la fin de la préparation (vérins, rampe, treuil, mât)
+      if (window.NamibDrones && window.NamibDrones.holdQrx()) return { extractionFinished };
+      qrx.extractProgress = Math.min(1, qrx.extractProgress + 0.0045 * k);
       const s = qrx.extractStart;
       const d = qrx.extractTarget;
       const nx = s.x + (d.x - s.x) * qrx.extractProgress;
@@ -879,7 +885,7 @@ window.NamibSim = {
       qrx.x = nx;
       qrx.y = ny;
       this.gps.extractPos = { x: nx, y: ny };
-      qrx.battery = Math.max(15, +(qrx.battery - 0.004).toFixed(2));
+      qrx.battery = Math.max(15, qrx.battery - 0.004 * k);
       const remKm = Math.hypot(d.x - nx, d.y - ny) * 2.0;
       qrx.etaMin = Math.max(0, Math.ceil((remKm / 12) * 60));
 

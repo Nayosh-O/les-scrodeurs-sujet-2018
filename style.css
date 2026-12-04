@@ -1324,7 +1324,7 @@ select {
   #screen-robots.is-active,
   #screen-starcommand.is-active {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
     align-items: start;
   }
@@ -2795,3 +2795,15 @@ body.has-modal-open .app-content {
     box-shadow: none !important;
   }
 }
+
+/* ---------- Réactivité : correctifs de mise en page (tablette 768-1023 px) ---------- */
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* L'atelier QrX16 / radar / antenne a besoin de toute la largeur, comme sur PC */
+  #screen-robots .robots-grid,
+  #screen-robots #ch-antenna-card { grid-column: 1 / -1; }
+}
+
+/* Aucun enfant de grille ne doit pouvoir élargir sa colonne */
+#screen-robots > *,
+#screen-starcommand > *,
+#screen-dispatcher > * { min-width: 0; }

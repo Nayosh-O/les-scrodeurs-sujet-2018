@@ -1,0 +1,330 @@
+/* =========================================================
+   NAMIB-OS — Étape 10 : Vue Pilote d'extraction
+   Principe : l'action suivante et trois chiffres en haut, le détail en dessous.
+   Réutilise les variables de style.css (Nuit / Soleil).
+   ========================================================= */
+
+.pl-shell {
+  min-height: 100dvh;
+  max-width: 980px;
+  margin: 0 auto;
+  background-color: var(--bg-app);
+}
+
+/* ---------- Zone A : bandeau collant ---------- */
+.pl-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 12px;
+  background-color: var(--bg-surface);
+  border-bottom: 3px solid var(--border-strong);
+}
+
+.pl-top[data-tone="danger"] { border-bottom-color: var(--danger); }
+.pl-top[data-tone="warn"] { border-bottom-color: var(--warn); }
+.pl-top[data-tone="ok"] { border-bottom-color: var(--ok); }
+
+.pl-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pl-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pl-mission {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.pl-prio {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: var(--danger);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.pl-prio.is-warn { background-color: var(--warn); color: #000000; }
+
+.pl-elapsed {
+  font-size: 1.3rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-stale {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--danger-soft);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.pl-state { margin: 10px 0 8px; }
+
+.pl-state-title {
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.pl-state-sub {
+  margin-top: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pl-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.pl-eta-pick { margin-bottom: 10px; }
+
+.pl-eta-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pl-eta-chips .choice-btn { min-height: 48px; font-size: 0.95rem; }
+
+.pl-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.pl-actions:has(.btn-tactical:not([hidden])) {
+  grid-template-columns: 1fr auto;
+}
+
+.pl-next {
+  min-height: 68px;
+  padding: 10px 16px;
+  border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-md);
+  background-color: var(--accent);
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pl-next:active { transform: scale(0.98); }
+
+.pl-next:disabled {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.pl-actions .btn-tactical { min-height: 68px; }
+
+.pl-pending {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+/* ---------- Zone B : chiffres clés ---------- */
+.pl-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+}
+
+.pl-keys {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  .pl-keys { grid-template-columns: repeat(3, 1fr); }
+}
+
+.pl-key {
+  padding: 12px 14px;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+}
+
+.pl-key-val {
+  display: block;
+  margin: 2px 0;
+  font-size: clamp(2rem, 9vw, 2.8rem);
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-key small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* ---------- Cartes de détail ---------- */
+.pl-card {
+  padding: 14px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+}
+
+.pl-h {
+  margin-bottom: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (min-width: 640px) {
+  .pl-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.pl-grid .pl-wide { grid-column: span 2; }
+
+.pl-note {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pl-hazards {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pl-hazards li {
+  padding: 10px 12px;
+  border: var(--border-width) solid var(--border-color);
+  border-left: 6px solid var(--ok);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.pl-hazards li.is-danger { border-left-color: var(--danger); background-color: var(--danger-soft); }
+.pl-hazards li.is-warn { border-left-color: var(--warn); background-color: var(--warn-soft); }
+
+.pl-msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pl-msg {
+  padding: 10px 12px;
+  border-left: 5px solid var(--cyan);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+.pl-msg small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pl-msg p { font-size: 0.95rem; font-weight: 700; }
+
+.pl-brief summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pl-brief pre {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .pl-main {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    align-items: start;
+  }
+  .pl-keys,
+  .pl-brief { grid-column: span 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-next { transition: none; }
+}
+
+/* ---------- Autorisations, suivi de position, déroutement ---------- */
+.pl-clear {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.pl-clear.is-warn { color: var(--warn); }
+.pl-clear.is-danger { color: var(--danger); }
+.pl-clear.is-ok { color: var(--ok); }
+
+.pl-select {
+  width: 100%;
+  min-height: 48px;
+  margin: 4px 0 8px;
+  padding: 0 12px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+
+.pl-gap { margin-top: 14px; }
+
+.pl-divert-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pl-divert-chips .btn-tactical { min-height: 52px; }
+
+.pl-divert-chips[hidden],
+#pl-divert-active[hidden] { display: none; }
+
+#pl-divert-active .pl-stale { margin-bottom: 8px; }
