@@ -11,10 +11,17 @@
   <script src="app.js" defer></script>
   <script src="starcommand.js" defer></script>
   <script src="sensors.js" defer></script>
+  <script src="gourde.js" defer></script>
   <script src="demo-simulator.js" defer></script>
   <script src="dispatcher.js" defer></script>
   <script src="drones.js" defer></script>
   <script src="polish.js" defer></script>
+  <link rel="stylesheet" href="casino.css" />
+  <script src="casino.js" defer></script>
+  <link rel="stylesheet" href="brickbreaker.css" />
+  <script src="brickbreaker.js" defer></script>
+  <link rel="stylesheet" href="mascotte.css" />
+  <script src="mascotte.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -195,6 +202,106 @@
               🌅 Simuler Aube 05h30
             </button>
           </div>
+        </article>
+
+        <!-- 1 bis. DÉFI 1 · JUMEAU NUMÉRIQUE IoT : GOURDE CONNECTÉE ORYX-1 -->
+        <article class="card risk-card oryx-card is-ok" id="oryx-card" data-heat="cool" aria-labelledby="oryx-title">
+          <div class="card-top">
+            <div>
+              <span class="mini-kicker">OBJET CONNECTÉ · JUMEAU NUMÉRIQUE</span>
+              <h3 id="oryx-title">ORYX-1 · Gourde connectée</h3>
+            </div>
+            <span class="badge" id="oryx-badge">NOMINAL</span>
+          </div>
+
+          <details class="oryx-identity">
+            <summary>Fiche d'identité de l'objet</summary>
+            <dl>
+              <div>
+                <dt>NOM</dt>
+                <dd>ORYX-1, gourde connectée. Son nom vient de l'oryx, l'antilope du Namib qui vit en plein désert avec très peu d'eau.</dd>
+              </div>
+              <div>
+                <dt>CE QU'ELLE MESURE</dt>
+                <dd>Le volume d'eau restant (capteur capacitif dans la paroi), la température de l'eau (sonde NTC) et les gorgées (accéléromètre d'inclinaison), d'où le débit de consommation et l'autonomie.</dd>
+              </div>
+              <div>
+                <dt>OÙ ELLE EST INSTALLÉE</dt>
+                <dd>Dans la poche latérale du sac de l'explorateur, goulot à portée de main, côté ombre du dos.</dd>
+              </div>
+              <div>
+                <dt>POURQUOI ELLE EST UTILE</dt>
+                <dd>Dans le Namib, le coup de chaleur est le danger principal et l'eau emportée la ressource vitale. ORYX-1 dit en continu ce qu'on ne peut pas juger en marchant : combien il reste d'eau, si elle est encore buvable et si l'explorateur boit assez. Elle prévient Star Command en cas de dérive.</dd>
+              </div>
+              <div>
+                <dt>SEUILS DE RÉACTION</dt>
+                <dd>Niveau sous 300 mL (vigilance) puis 150 mL (alerte). Eau à 38 °C puis 45 °C. Aucune gorgée depuis 20 puis 40 min par forte chaleur (60 puis 120 min sinon).</dd>
+              </div>
+              <div>
+                <dt>DONNÉES</dt>
+                <dd>Simulées et mises à jour chaque seconde, avec un temps accéléré (1 s réelle = 15 s simulées). Elles suivent la météo du Cockpit et la marche simulée.</dd>
+              </div>
+            </dl>
+          </details>
+
+          <div class="oryx-body">
+            <svg class="oryx-bottle" viewBox="0 0 70 160" role="img" aria-label="Niveau d'eau de la gourde">
+              <defs>
+                <clipPath id="oryx-clip">
+                  <path d="M24 6 h22 v14 c0 6 14 14 14 30 v92 a10 10 0 0 1 -10 10 h-30 a10 10 0 0 1 -10 -10 v-92 c0 -16 14 -24 14 -30 z"/>
+                </clipPath>
+              </defs>
+              <g clip-path="url(#oryx-clip)">
+                <rect id="oryx-water" class="oryx-water" x="0" y="24" width="70" height="128"/>
+              </g>
+              <path class="oryx-bottle-outline" d="M24 6 h22 v14 c0 6 14 14 14 30 v92 a10 10 0 0 1 -10 10 h-30 a10 10 0 0 1 -10 -10 v-92 c0 -16 14 -24 14 -30 z"/>
+              <rect class="oryx-bottle-cap" x="22" y="0" width="26" height="6" rx="2"/>
+              <line class="oryx-tick-warn" x1="60" x2="68" y1="126.4" y2="126.4"/>
+              <line class="oryx-tick-danger" x1="60" x2="68" y1="139.2" y2="139.2"/>
+            </svg>
+
+            <div class="oryx-stats">
+              <div class="mini-stat" id="oryx-tile-level">
+                <span class="mini-stat-label">EAU RESTANTE</span>
+                <strong class="mini-stat-val" id="oryx-level">-- mL</strong>
+              </div>
+              <div class="mini-stat" id="oryx-tile-temp">
+                <span class="mini-stat-label">TEMP. EAU</span>
+                <strong class="mini-stat-val" id="oryx-temp">-- °C</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">DÉBIT</span>
+                <strong class="mini-stat-val" id="oryx-flow">-- mL/h</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">AUTONOMIE</span>
+                <strong class="mini-stat-val" id="oryx-autonomy">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="factor-tags" id="oryx-factors" aria-live="polite"></div>
+          <p class="oryx-reaction" id="oryx-reaction" hidden></p>
+
+          <div class="segmented-control oryx-seg" role="tablist" aria-label="Courbe affichée">
+            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-oryx-chart="temp">Température</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-oryx-chart="level">Volume</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-oryx-chart="flow">Débit</button>
+          </div>
+          <div class="oryx-chart-wrap">
+            <svg class="oryx-chart" id="oryx-chart" viewBox="0 0 320 120" role="img" aria-label="Courbe en direct"></svg>
+          </div>
+          <p class="oryx-footnote" id="oryx-lastsip"></p>
+
+          <div class="quick-actions-row">
+            <button id="btn-oryx-refill" class="btn-tactical" type="button">
+              💧 Remplir la gourde
+            </button>
+            <button id="btn-oryx-simulate" class="btn-tactical btn-primary" type="button">
+              ⚠️ Simuler un dépassement
+            </button>
+          </div>
+          <p class="oryx-footnote" id="oryx-sim-hint"></p>
         </article>
 
         <!-- 2. MÉTÉO NAMIB (TEMPS RÉEL + 4 JOURS) -->
