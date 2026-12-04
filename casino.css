@@ -1,0 +1,16 @@
+/* Défi 2 : Le Bluff du Désert */
+#bluff-card { grid-column: 1 / -1; border-left: 5px solid var(--warn); }
+.bf-rank { font-size: .8rem; font-weight: 800; color: var(--warn); }
+.bf-play { min-height: 150px; padding: 18px; white-space: pre-line; cursor: pointer; font: inherit; font-weight: 800; line-height: 1.45;
+  color: var(--text-primary); background: var(--bg-elevated); border: 3px double var(--warn); border-radius: var(--radius-md); }
+.bf-play.is-back { background: repeating-linear-gradient(45deg, var(--bg-elevated) 0 10px, var(--warn-soft) 10px 20px); }
+#bluff-card .btn-tactical:disabled { opacity: .4; cursor: default; }
+.bf-result { font-size: .88rem; font-weight: 700; }
+.bf-result.is-win { color: var(--ok); }
+.bf-result.is-loss { color: var(--danger); }
+.bf-sum { min-height: 44px; cursor: pointer; font-weight: 800; }
+.bf-skill { font-size: .8rem; color: var(--text-secondary); margin-top: 4px; }
+.bf-rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 300; }
+.bf-rain span { position: absolute; top: -40px; font-size: 28px; color: var(--warn); animation: bf-fall 2s linear forwards; }
+@keyframes bf-fall { to { transform: translateY(110vh) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bf-rain { display: none; } }

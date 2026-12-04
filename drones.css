@@ -1,0 +1,189 @@
+/* =========================================================
+   NAMIB-OS — Étape 11 : Atelier QrX16 · Radar CH2019 · Antenne
+   Réutilise les variables de style.css (Nuit / Soleil).
+   ========================================================= */
+
+/* ---------- QrX16 : atelier démontable ---------- */
+.qx-studio { margin: 12px 0; }
+
+.qx-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px;
+}
+.qx-slider { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;
+  font-size: 0.75rem; font-weight: 800; color: var(--text-secondary); }
+.qx-slider input { flex: 1; min-height: 32px; accent-color: var(--accent); }
+
+.qx-stage {
+  background-color: var(--radar-bg, #080c12);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.qx-svg { display: block; width: 100%; height: auto; --e: 0; }
+
+.qx-part {
+  cursor: pointer;
+  transform: translate(calc(var(--e, 0) * var(--dx, 0) * 1px), calc(var(--e, 0) * var(--dy, 0) * 1px));
+}
+.qx-part:hover, .qx-part.is-sel { filter: drop-shadow(0 0 4px var(--accent)); }
+.qx-part:focus-visible { outline: none; filter: drop-shadow(0 0 5px var(--cyan)); }
+
+.qx-ground-line { stroke: var(--radar-grid, #263241); stroke-width: 1.5; }
+.qx-ground-hatch { stroke: var(--radar-grid, #263241); stroke-width: 1; opacity: 0.6; }
+.qx-hull-f { fill: url(#qx-g-hull); stroke: #7a889d; stroke-width: 1.2; }
+.qx-hull2 { fill: #232b36; stroke: #7a889d; stroke-width: 1.2; }
+.qx-panel { fill: none; stroke: #4b586b; stroke-width: 1; }
+.qx-edge { fill: none; stroke: #9fb0c6; stroke-width: 1.4; opacity: 0.7; }
+.qx-dark { fill: #1b222c; stroke: #5b6a7e; stroke-width: 1; }
+.qx-metal { fill: #6b7a8f; stroke: #aab7c9; stroke-width: 0.8; }
+.qx-tire { fill: #10151c; stroke: #5b6a7e; stroke-width: 2; }
+.qx-hub { fill: #2b3441; stroke: var(--accent); stroke-width: 1.4; }
+.qx-spoke { stroke: var(--accent); stroke-width: 2; }
+.qx-visor { fill: var(--cyan); filter: drop-shadow(0 0 3px var(--cyan)); }
+.qx-lidar { fill: #10151c; stroke: var(--cyan); stroke-width: 1.4; }
+.qx-underglow { stroke: var(--accent); stroke-width: 2; opacity: 0.85; filter: drop-shadow(0 0 3px var(--accent)); }
+.qx-core { fill: #18202b; stroke: var(--cyan); stroke-width: 1; }
+.qx-chip { fill: #334155; }
+.qx-led { fill: var(--ok); }
+.qx-cell { fill: var(--ok); }
+.qx-cell.is-off { fill: #263241; }
+.qx-cell.is-warn { fill: var(--warn); }
+.qx-cell.is-danger { fill: var(--danger); }
+.qx-rod { fill: #aab7c9; }
+.qx-pad { fill: var(--accent); }
+.qx-ramp-body { fill: #3a4556; stroke: var(--accent); stroke-width: 1.2; }
+.qx-rib { stroke: var(--accent); stroke-width: 1; opacity: 0.7; }
+.qx-roller { fill: var(--accent); }
+.qx-blanket { fill: #f59e0b; stroke: #92400e; stroke-width: 1; }
+.qx-skin { fill: #e8c9a8; stroke: #92400e; stroke-width: 0.8; }
+.qx-strap { stroke: #1f2937; stroke-width: 2; }
+.qx-ring { fill: none; stroke: #e2e8f0; stroke-width: 1.5; }
+.qx-cable { stroke: #e2e8f0; stroke-width: 1.6; stroke-dasharray: 3 2; }
+.qx-mast-head line { stroke: #cbd5e1; stroke-width: 2; }
+.qx-arc { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linecap: round; }
+.qx-beacon { fill: var(--danger); filter: drop-shadow(0 0 5px var(--danger)); }
+.qx-lbl { opacity: var(--e, 0); font-size: 11px; font-weight: 800; fill: var(--text-secondary);
+  pointer-events: none; }
+
+.qx-phase { margin-top: 10px; }
+.qx-phase strong { display: block; font-size: 0.9rem; margin-bottom: 6px; }
+.qx-dots { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.qx-dots li {
+  flex: 1 1 60px; padding: 4px 6px; border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-color); background-color: var(--bg-elevated);
+  font-size: 0.64rem; font-weight: 800; line-height: 1.15; color: var(--text-secondary);
+}
+.qx-dots li.is-done { border-color: var(--ok); color: var(--ok); }
+.qx-dots li.is-current { border-color: var(--accent); color: var(--accent); background-color: var(--accent-soft); }
+
+.qx-gauges { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+@media (min-width: 560px) { .qx-gauges { grid-template-columns: repeat(4, 1fr); } }
+.qx-gauge span { display: block; margin-bottom: 3px; font-size: 0.68rem; font-weight: 800; color: var(--text-secondary); }
+
+.qx-link { margin: 6px 0; font-size: 0.8rem; font-weight: 800; color: var(--cyan); }
+
+.qx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.qx-chips .choice-btn { flex: 1 1 auto; min-height: 40px; font-size: 0.76rem; }
+.qx-chips .choice-btn.is-lv-warn { border-color: var(--warn); }
+.qx-chips .choice-btn.is-lv-danger { border-color: var(--danger); }
+
+.qx-inspect, .ch-detail {
+  padding: 10px 12px; border: var(--border-width) solid var(--border-color);
+  border-left: 5px solid var(--cyan); border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated); font-size: 0.84rem;
+}
+.qx-inspect strong, .ch-detail strong { display: block; font-size: 0.92rem; }
+.qx-inspect p, .ch-detail p { margin-top: 3px; color: var(--text-secondary); font-weight: 600; }
+.qx-inspect.is-lv-warn, .ch-detail.is-lv-warn { border-left-color: var(--warn); }
+.qx-inspect.is-lv-danger, .ch-detail.is-lv-danger { border-left-color: var(--danger); }
+.qx-inspect.is-lv-ok { border-left-color: var(--ok); }
+
+.qx-manual { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.qx-manual .btn-tactical { min-height: 44px; font-size: 0.76rem; }
+.qx-manual .btn-tactical[disabled] { opacity: 0.45; }
+
+/* ---------- CH2019 : radar pro ---------- */
+.ch-pro { margin: 10px 0; }
+.ch-pro-canvas-wrap {
+  background-color: var(--radar-bg, #090d12);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm); padding: 6px;
+}
+#ch-radar-pro { display: block; width: 100%; max-width: 420px; aspect-ratio: 1 / 1;
+  margin: 0 auto; cursor: crosshair; touch-action: manipulation; }
+.ch-pro-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ch-pro-bar .choice-btn { flex: 1 1 auto; min-height: 40px; font-size: 0.74rem; }
+.ch-contacts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+
+/* ---------- Antenne CH2019 : diagnostic ---------- */
+.ant-wrap { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 10px; }
+@media (min-width: 720px) { .ant-wrap { grid-template-columns: 220px 1fr; } }
+.ant-svg { width: 100%; max-width: 220px; height: auto; margin: 0 auto; display: block;
+  background-color: var(--radar-bg, #080c12); border: var(--border-width) solid var(--border-color);
+  border-radius: var(--radius-sm); }
+.ant-c { fill: var(--bg-elevated); stroke: var(--ok); stroke-width: 2; cursor: pointer; }
+.ant-c.lv-warn { stroke: var(--warn); }
+.ant-c.lv-danger { stroke: var(--danger); }
+.ant-c.is-sel { filter: drop-shadow(0 0 5px var(--cyan)); }
+.ant-line { fill: none; stroke: var(--ok); stroke-width: 2.4; cursor: pointer; }
+.ant-line.lv-warn { stroke: var(--warn); }
+.ant-line.lv-danger { stroke: var(--danger); }
+.ant-guy { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+.ant-wave { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linecap: round; }
+.ant-ground { stroke: var(--radar-grid, #263241); stroke-width: 2; }
+
+.ant-list { display: flex; flex-direction: column; gap: 6px; }
+.ant-row {
+  display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 4px 10px;
+  min-height: 44px; padding: 8px 10px; text-align: left; cursor: pointer;
+  border: var(--border-width) solid var(--border-color); border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated); color: inherit; font: inherit;
+}
+.ant-row.is-sel { border-color: var(--cyan); }
+.ant-row i { width: 12px; height: 12px; border-radius: 50%; background-color: var(--ok); }
+.ant-row.lv-warn i { background-color: var(--warn); }
+.ant-row.lv-danger i { background-color: var(--danger); }
+.ant-row b { font-size: 0.84rem; font-weight: 800; }
+.ant-row small { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ant-row .progress-track { grid-column: 2 / 4; height: 5px; }
+.ant-row.is-testing { border-color: var(--accent); }
+
+.ant-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.ant-actions .btn-tactical { min-height: 44px; font-size: 0.76rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .qx-part { transition: none; }
+}
+
+/* Correctif de mise en page PC : #screen-robots est une grille à 2 colonnes et
+   .robots-grid (elle-même à 2 colonnes) n'en occupait qu'une, d'où des cartes de ~140 px. */
+@media (min-width: 1024px) {
+  #screen-robots .robots-grid,
+  #screen-robots #ch-antenna-card { grid-column: 1 / -1; }
+}
+
+/* L'ancien radar est remplacé par le radar complet */
+.ch-radar-frame[hidden] { display: none; }
+
+.ant-row.lv-ok .progress-fill { background-color: var(--ok); }
+.ant-row.lv-warn .progress-fill { background-color: var(--warn); }
+
+/* ---------- Robot-araignée (réf. Militech « Flathead ») ---------- */
+.qx-l1, .qx-l2, .qx-arm1, .qx-arm2 { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.qx-l1 { stroke: #2b3441; stroke-width: 13; }
+.qx-l2 { stroke: #3d4858; stroke-width: 9; }
+.qx-leg.is-far .qx-l1 { stroke: #181e27; }
+.qx-leg.is-far .qx-l2 { stroke: #232b36; }
+.qx-leg.is-far .qx-knee, .qx-leg.is-far .qx-hip { opacity: 0.6; }
+.qx-knee { fill: #8795a8; stroke: #1b222c; stroke-width: 2; }
+.qx-hip { fill: #4b586b; stroke: #1b222c; stroke-width: 2; }
+.qx-foot { fill: var(--accent); }
+.qx-arm1 { stroke: #2b3441; stroke-width: 11; }
+.qx-arm2 { stroke: #3d4858; stroke-width: 8; }
+.qx-arm2.is-far { stroke: #1d242e; }
+.qx-claw-l { stroke: #aab7c9; stroke-width: 3; stroke-linecap: round; }
+.qx-pod { fill: #2b3441; stroke: #8795a8; stroke-width: 1.6; }
+.qx-eye { fill: var(--danger); stroke: #fca5a5; stroke-width: 1.5; filter: drop-shadow(0 0 5px var(--danger)); }
+.qx-hook-p { fill: none; stroke: #e2e8f0; stroke-width: 3; stroke-linecap: round; }
+.qx-gauges { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.qx-manual { grid-template-columns: repeat(4, 1fr); }
